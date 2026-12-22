@@ -1,0 +1,174 @@
+/* 主调度窗口布局。 */
+.home-page {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 32px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(37, 99, 235, 0.14), transparent 34%),
+    linear-gradient(145deg, #f8fbff 0%, #eef4ff 52%, #f7f9fc 100%);
+}
+
+.home-card {
+  width: min(540px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 48px 48px 42px;
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.home-logo {
+  width: clamp(104px, 12vw, 148px);
+  height: clamp(104px, 12vw, 148px);
+  object-fit: contain;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.home-title {
+  margin: 20px 0 0;
+  color: var(--primary);
+  font-size: clamp(42px, 5.4vw, 64px);
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
+  text-align: center;
+}
+
+.home-subtitle {
+  margin: 12px 0 0;
+  color: #475569;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  text-align: center;
+}
+
+.home-actions {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  margin-top: 34px;
+}
+
+.home-button {
+  width: 100%;
+  min-height: 52px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 15px;
+  font-size: 17px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.home-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* 主要入口统一使用蓝底白字和蓝色光晕。 */
+.home-button.primary {
+  border: 1px solid var(--primary);
+  background: var(--primary);
+  color: #ffffff;
+  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.28);
+}
+
+.home-button.primary:hover:not(:disabled) {
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
+}
+
+.home-button.secondary {
+  border: 1px solid #cbd5e1;
+  background: rgba(255, 255, 255, 0.94);
+  color: #1e3a8a;
+}
+
+.home-button.secondary:hover {
+  border-color: #93c5fd;
+  background: #eff6ff;
+}
+
+.home-button:disabled {
+  cursor: not-allowed;
+  color: #94a3b8;
+  border-color: #e2e8f0;
+  background: #eef2f7;
+  box-shadow: none;
+  opacity: 0.82;
+}
+
+/* 禁用按钮不接收鼠标事件，提示气泡由外层容器承载。 */
+.tooltip-wrapper {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+
+.tooltip-wrapper::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 10;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.92);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition:
+    opacity 0.14s ease,
+    transform 0.14s ease;
+}
+
+.tooltip-wrapper:hover::after,
+.tooltip-wrapper:focus-within::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.home-version {
+  position: fixed;
+  right: 18px;
+  bottom: 14px;
+  z-index: 5;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+@media (max-width: 560px) {
+  .home-card {
+    padding: 38px 26px 32px;
+  }
+
+  .home-actions {
+    margin-top: 28px;
+  }
+
+  .home-subtitle {
+    font-size: 13px;
+  }
+}

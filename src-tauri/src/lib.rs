@@ -1,0 +1,343 @@
+//! WBTool 桌面端命令、多窗口生命周期、配置持久化和文件导出实现。
+
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::Duration;
+
+use serde::{Deserialize, Serialize};
+use tauri::{
+    Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
+};
+use tauri_plugin_dialog::DialogExt;
+
+const GITHUB_URL: &str = "https://github.com/zzdmdhh/WBTool";
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct AppSettings {
+    slogan_enabled: bool,
+    slogan_text: String,
+    clock_enabled: bool,
+}
+
+impl Default for AppSettings {
+    fn default() -> Self {
+        Self {
+            slogan_enabled: true,
+            slogan_text: "我的白板".to_string(),
+            clock_enabled: true,
+        }
+    }
+}
+
+fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let legacy_config_dir = app
+        .path()
+        .app_config_dir()
+        .map_err(|error| format!("无法获取应用配置目录：{error}"))?;
+
+    let roaming_dir = legacy_config_dir
+        .parent()
+        .ok_or_else(|| "无法定位 AppData 配置根目录".to_string())?;
+    let config_dir = roaming_dir.join("wbtool");
+
+    fs::create_dir_all(&config_dir)
+        .map_err(|error| format!("无法创建应用配置目录：{error}"))?;
+
+    let settings_path = config_dir.join("settings.json");
+
+    if !settings_path.exists() {
+        let legacy_settings_path = legacy_config_dir.join("settings.json");
+        if legacy_settings_path.exists() {
+            let _ = fs::copy(&legacy_settings_path, &settings_path);
+        }
+    }
+
+    Ok(settings_path)
+}
+
+fn schedule_fallback_show(window: WebviewWindow) {
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(5));
+        let _ = window.show();
+        let _ = window.set_focus();
+    });
+}
+
+fn focus_existing_window(window: &WebviewWindow) {
+    let _ = window.unminimize();
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+#[tauri::command]
+fn exit_app(app: tauri::AppHandle) {
+    // 主程序退出前主动关闭所有子窗口，避免 WebView 进程或无边框窗口残留。
+    for (label, window) in app.webview_windows() {
+        if label != "main" {
+            let _ = window.close();
+        }
+    }
+
+    app.exit(0);
+}
+
+#[tauri::command]
+fn show_current_window(window: WebviewWindow) {
+    let _ = window.show();
+    let _ = window.set_focus();
+}
+
+#[tauri::command]
+fn close_current_window(window: WebviewWindow) {
+    // 子窗口关闭只结束对应模块，不调用 app.exit，主窗口和其他模块继续运行。
+    let _ = window.close();
+}
+
+#[tauri::command]
+fn load_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
+    let path = settings_file_path(&app)?;
+
+    if !path.exists() {
+        return Ok(AppSettings::default());
+    }
+
+    let content = fs::read_to_string(&path)
+        .map_err(|error| format!("无法读取配置文件：{error}"))?;
+
+    let settings = serde_json::from_str::<AppSettings>(&content).unwrap_or_default();
+    Ok(settings)
+}
+
+#[tauri::command]
+fn save_settings(
+    app: tauri::AppHandle,
+    settings: AppSettings,
+) -> Result<AppSettings, String> {
+    let path = settings_file_path(&app)?;
+    let json = serde_json::to_string_pretty(&settings)
+        .map_err(|error| format!("无法序列化配置：{error}"))?;
+
+    fs::write(&path, json).map_err(|error| format!("无法写入配置文件：{error}"))?;
+
+    // 已打开的白板窗口可实时响应设置变化。
+    let _ = app.emit("settings-changed", settings.clone());
+    Ok(settings)
+}
+
+#[tauri::command]
+fn consume_settings_intent(
+    intent: State<'_, Mutex<Option<String>>>,
+) -> Result<Option<String>, String> {
+    let mut stored = intent
+        .lock()
+        .map_err(|_| "设置导航状态不可用".to_string())?;
+    Ok(stored.take())
+}
+
+#[tauri::command]
+async fn open_child_window(
+    app: tauri::AppHandle,
+    window_kind: String,
+    section: Option<String>,
+) -> Result<(), String> {
+    match window_kind.as_str() {
+        "whiteboard" => {
+            if let Some(window) = app.get_webview_window("whiteboard") {
+                focus_existing_window(&window);
+                return Ok(());
+            }
+
+            let window = WebviewWindowBuilder::new(
+                &app,
+                "whiteboard",
+                WebviewUrl::App("whiteboard.html".into()),
+            )
+            .title("WBTool - WhiteBoard")
+            .inner_size(1280.0, 800.0)
+            .min_inner_size(960.0, 600.0)
+            .resizable(true)
+            .fullscreen(true)
+            .decorations(false)
+            .visible(false)
+            .build()
+            .map_err(|error| format!("无法打开白板窗口：{error}"))?;
+
+            schedule_fallback_show(window);
+            Ok(())
+        }
+        "settings" => {
+            if let Ok(mut stored) = app.state::<Mutex<Option<String>>>().lock() {
+                *stored = section.clone();
+            }
+
+            if let Some(window) = app.get_webview_window("settings") {
+                focus_existing_window(&window);
+                let target = section.unwrap_or_else(|| "general".to_string());
+                let _ = window.emit("settings:navigate", target);
+                return Ok(());
+            }
+
+            let window = WebviewWindowBuilder::new(
+                &app,
+                "settings",
+                WebviewUrl::App("settings.html".into()),
+            )
+            .title("WBTool - 设置")
+            .inner_size(1040.0, 720.0)
+            .min_inner_size(860.0, 600.0)
+            .center()
+            .resizable(true)
+            .decorations(true)
+            .visible(false)
+            .build()
+            .map_err(|error| format!("无法打开设置窗口：{error}"))?;
+
+            schedule_fallback_show(window);
+            Ok(())
+        }
+        _ => Err(format!("未知窗口类型：{window_kind}")),
+    }
+}
+
+#[tauri::command]
+fn save_image_dialog(
+    app: tauri::AppHandle,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<Option<String>, String> {
+    let selected_path = app
+        .dialog()
+        .file()
+        .add_filter("PNG 图片", &["png"])
+        .set_file_name(file_name)
+        .blocking_save_file();
+
+    let Some(file_path) = selected_path else {
+        return Ok(None);
+    };
+
+    let mut path = file_path
+        .into_path()
+        .map_err(|_| "无法解析用户选择的保存路径".to_string())?;
+
+    if path.extension().is_none() {
+        path.set_extension("png");
+    }
+
+    let mut file = fs::File::create(&path)
+        .map_err(|error| format!("无法创建图片文件：{error}"))?;
+
+    file.write_all(&bytes)
+        .map_err(|error| format!("写入图片文件失败：{error}"))?;
+
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn pick_folder_dialog(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let selected_folder = app.dialog().file().blocking_pick_folder();
+
+    match selected_folder {
+        None => Ok(None),
+        Some(file_path) => {
+            let path = file_path
+                .into_path()
+                .map_err(|_| "无法解析用户选择的文件夹".to_string())?;
+            Ok(Some(path.to_string_lossy().into_owned()))
+        }
+    }
+}
+
+#[tauri::command]
+fn write_image_to_folder(
+    folder: String,
+    file_name: String,
+    bytes: Vec<u8>,
+) -> Result<String, String> {
+    let folder_path = PathBuf::from(folder);
+    fs::create_dir_all(&folder_path)
+        .map_err(|error| format!("无法创建导出文件夹：{error}"))?;
+
+    // 文件名由程序生成，这里仍只取 file_name，避免路径穿越。
+    let safe_name = Path::new(&file_name)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "图片文件名无效".to_string())?;
+
+    let mut path = folder_path.join(safe_name);
+    if path.extension().is_none() {
+        path.set_extension("png");
+    }
+
+    let mut file = fs::File::create(&path)
+        .map_err(|error| format!("无法创建图片文件：{error}"))?;
+
+    file.write_all(&bytes)
+        .map_err(|error| format!("写入图片文件失败：{error}"))?;
+
+    Ok(path.to_string_lossy().into_owned())
+}
+
+#[tauri::command]
+fn open_external_link(app: tauri::AppHandle, url: String) -> Result<(), String> {
+    if url != GITHUB_URL {
+        return Err("仅允许打开 WBTool GitHub 项目链接".to_string());
+    }
+
+    use tauri_plugin_opener::OpenerExt;
+
+    app.opener()
+        .open_url(GITHUB_URL, None::<&str>)
+        .map_err(|error| format!("无法打开浏览器：{error}"))?;
+
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init())
+        .manage(Mutex::new(None::<String>))
+        .invoke_handler(tauri::generate_handler![
+            exit_app,
+            show_current_window,
+            close_current_window,
+            open_child_window,
+            load_settings,
+            save_settings,
+            consume_settings_intent,
+            save_image_dialog,
+            pick_folder_dialog,
+            write_image_to_folder,
+            open_external_link
+        ])
+        .on_window_event(|window, event| {
+            // 主窗口关闭代表整个程序退出；子窗口关闭使用默认行为，只关闭自身。
+            if window.label() == "main" {
+                if let WindowEvent::CloseRequested { .. } = event {
+                    let app = window.app_handle();
+
+                    for (label, child) in app.webview_windows() {
+                        if label != "main" {
+                            let _ = child.close();
+                        }
+                    }
+
+                    app.exit(0);
+                }
+            }
+        })
+        .setup(|app| {
+            if let Some(window) = app.get_webview_window("main") {
+                schedule_fallback_show(window);
+            }
+
+            Ok(())
+        })
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}
