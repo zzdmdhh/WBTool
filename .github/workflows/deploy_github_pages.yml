@@ -1,0 +1,55 @@
+name: 01‑手动部署文档到 GitHub Pages
+
+# 仅允许手动在 Actions 页面触发，提交代码不会自动执行
+on:
+  workflow_dispatch:
+
+# GitHub Pages 部署必须的权限
+# contents:read 读取仓库源码
+# pages:write 允许上传 pages 构建产物
+# id‑token:write OIDC 令牌，github‑pages 环境鉴权必需
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 并发控制：同名分组，防止多次同时部署冲突
+# cancel‑in‑progress:false 正在跑的任务不强行中断，等待上一轮完成
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-docs:
+    name: 部署 docs 静态文档目录
+    runs-on: ubuntu-latest
+
+    # 绑定 github‑pages 环境，部署完成后页面url会输出到变量
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      # 1.拉取仓库完整源码
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      # 2.生成 .nojekyll 文件，关闭 GitHub 默认 Jekyll 静态站点解析
+      # 如果没有该文件，下划线开头文件夹/文件会被jekyll忽略，导致部分静态资源404
+      - name: 禁用Jekyll处理
+        run: touch docs/.nojekyll
+
+      # 3.配置 GitHub Pages 运行环境参数
+      - name: 配置GitHub Pages环境
+        uses: actions/configure-pages@v5
+
+      # 4.把docs整个目录打包为pages上传制品
+      - name: 上传docs目录作为部署制品
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      # 5.执行实际部署，输出访问链接
+      - name: 执行部署到GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

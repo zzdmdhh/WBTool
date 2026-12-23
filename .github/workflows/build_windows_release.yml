@@ -1,38 +1,35 @@
-name: Release Windows x64
+name: 02‑手动构建Windows_x64发行包
 
-# 仅允许在 GitHub Actions 页面手动触发，不配置 push、tag 或 PR 自动打包。
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "版本号，例如 0.1.0"
+        description: "软件版本号"
         required: true
         type: string
       release_notes:
-        description: "发布说明"
+        description: "Release发布更新说明"
         required: true
         type: string
 
-# 授予 Actions 创建、编辑 Release 和上传附件所需的仓库写入权限。
 permissions:
   contents: write
 
 jobs:
   build-windows-x64:
-    name: Build WBTool Windows x64
+    name: 编译打包WBTool Windows‑x64
     runs-on: windows-latest
-
     env:
       VERSION_INPUT: ${{ inputs.version }}
       RELEASE_NOTES_INPUT: ${{ inputs.release_notes }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
     steps:
-      # 拉取当前仓库源码。
+      # 检出源码
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 安装 Node.js，并根据 package-lock.json 缓存 npm 依赖。
+      # 配置 Node.js 20
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
@@ -40,34 +37,29 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
 
-      # 安装 Tauri 2 所需的 Rust 工具链，并显式加入 Windows x64 编译目标。
+      # 配置 Rust 工具链
       - name: Setup Rust toolchain
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
 
-      # 缓存 Cargo registry、Git 依赖和 Rust 编译产物，加快重复构建速度。
+      # 缓存Rust构建产物
       - name: Cache Rust build files
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: src-tauri
 
-      # 根据锁文件安装前端开发依赖。
+      # 安装npm依赖
       - name: Install npm dependencies
         run: npm ci
 
-      # 规范化版本号、生成 Release 标签，并在 CI 工作区同步构建版本。
+      # 版本预处理，同步配置文件版本
       - name: Prepare version metadata
         shell: pwsh
         run: |
-          $plainVersion = $env:VERSION_INPUT.Trim() -replace '^v', ''
-
-          if ($plainVersion -notmatch '^\d+\.\d+\.\d+$') {
-            throw "版本号格式不正确：$($env:VERSION_INPUT)。请使用 x.y.z 格式，例如 0.1.0。"
-          }
-
-          $tagName = "v$plainVersion"
-          $releaseTitle = $env:VERSION_INPUT.Trim()
+          $plainVersion = $env:VERSION_INPUT.Trim()
+          $tagName = "$plainVersion"
+          $releaseTitle = "$plainVersion"
 
           "PLAIN_VERSION=$plainVersion" >> $env:GITHUB_ENV
           "TAG_NAME=$tagName" >> $env:GITHUB_ENV
@@ -93,24 +85,24 @@ jobs:
           )
           Set-Content -LiteralPath $cargoTomlPath -Value $cargoToml -Encoding utf8
 
-      # 只构建 Windows x64 MSI 安装包；便携版由编译出的主程序另行打包。
-      - name: Build Tauri MSI installer
+      # Tauri构建NSIS安装包
+      - name: Build Tauri NSIS installer
         shell: pwsh
         run: |
           npm run tauri build -- `
             --target x86_64-pc-windows-msvc `
-            --bundles msi
+            --bundles nsis
 
-      # 将 Tauri 编译出的 wbtool.exe 整理为便携版 ZIP。
+      # 生成便携版ZIP
       - name: Package portable ZIP
         shell: pwsh
         run: |
           $targetDir = "src-tauri/target/x86_64-pc-windows-msvc/release"
           $executablePath = Join-Path $targetDir "wbtool.exe"
-          $msiDirectory = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi"
+          $nsisDirectory = "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis"
 
           if (-not (Test-Path -LiteralPath $executablePath)) {
-            throw "未找到便携版源程序：$executablePath"
+            throw "未找到主程序 wbtool.exe"
           }
 
           $portableRoot = Join-Path $env:RUNNER_TEMP "WBTool-portable"
@@ -119,42 +111,39 @@ jobs:
           }
           New-Item -ItemType Directory -Path $portableRoot -Force | Out-Null
 
-          Copy-Item -LiteralPath $executablePath -Destination (Join-Path $portableRoot "WBTool.exe")
+          Copy-Item -Path (Join-Path $targetDir "*") -Destination $portableRoot -Recurse -Force
 
-          $portableZipPath = Join-Path $msiDirectory "WBTool_$($env:PLAIN_VERSION)_x64_portable.zip"
+          $portableZipPath = Join-Path $nsisDirectory "WBTool_$($env:PLAIN_VERSION)_x64_portable.zip"
           if (Test-Path -LiteralPath $portableZipPath) {
             Remove-Item -LiteralPath $portableZipPath -Force
           }
-
           Compress-Archive -Path (Join-Path $portableRoot "*") -DestinationPath $portableZipPath
 
           "PORTABLE_ZIP_PATH=$portableZipPath" >> $env:GITHUB_ENV
 
-      # 定位 MSI 文件，并检查两个发布附件均已生成。
+      # 定位构建产物
       - name: Locate release artifacts
         shell: pwsh
         run: |
-          $msiPath = Get-ChildItem `
-            -Path "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/msi" `
-            -Filter "*.msi" `
+          $setupExePath = Get-ChildItem `
+            -Path "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" `
+            -Filter "*-setup.exe" `
             -File |
             Sort-Object LastWriteTime -Descending |
             Select-Object -First 1 -ExpandProperty FullName
 
-          if (-not $msiPath) {
-            throw "未找到 MSI 安装包。"
+          if (-not $setupExePath) {
+            throw "未找到 NSIS setup.exe"
           }
-
           if (-not (Test-Path -LiteralPath $env:PORTABLE_ZIP_PATH)) {
-            throw "未找到便携版 ZIP：$env:PORTABLE_ZIP_PATH"
+            throw "便携ZIP不存在"
           }
 
-          "MSI_PATH=$msiPath" >> $env:GITHUB_ENV
+          "SETUP_EXE_PATH=$setupExePath" >> $env:GITHUB_ENV
+          Write-Host "SetupExe: $setupExePath"
+          Write-Host "PortableZip: $env:PORTABLE_ZIP_PATH"
 
-          Write-Host "MSI: $msiPath"
-          Write-Host "Portable: $env:PORTABLE_ZIP_PATH"
-
-      # 将手动输入的发布说明写入临时 Markdown 文件，避免命令行换行和引号转义问题。
+      # 处理发布说明
       - name: Prepare release notes
         shell: pwsh
         run: |
@@ -163,24 +152,26 @@ jobs:
           Set-Content -LiteralPath $notesPath -Value $notes -Encoding utf8
           "RELEASE_NOTES_PATH=$notesPath" >> $env:GITHUB_ENV
 
-      # 创建 GitHub Release；若同名 Release 已存在，则更新标题、说明并覆盖上传附件。
+      # 安装 GitHub CLI
+      - name: Install GitHub CLI
+        uses: mislav/setup-gh@v1
+
+      # 创建/更新Release
       - name: Create or update GitHub Release
         shell: pwsh
         run: |
           gh release view $env:TAG_NAME 2>$null
-
           if ($LASTEXITCODE -eq 0) {
             gh release edit $env:TAG_NAME `
               --title $env:RELEASE_TITLE `
               --notes-file $env:RELEASE_NOTES_PATH
-
             gh release upload $env:TAG_NAME `
-              $env:MSI_PATH `
+              $env:SETUP_EXE_PATH `
               $env:PORTABLE_ZIP_PATH `
               --clobber
           } else {
             gh release create $env:TAG_NAME `
-              $env:MSI_PATH `
+              $env:SETUP_EXE_PATH `
               $env:PORTABLE_ZIP_PATH `
               --title $env:RELEASE_TITLE `
               --notes-file $env:RELEASE_NOTES_PATH
