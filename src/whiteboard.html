@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>WBTool - WhiteBoard</title>
+    <title>WBTool_白板</title>
     <link rel="stylesheet" href="./styles/base.css" />
     <link rel="stylesheet" href="./styles/whiteboard.css" />
   </head>
@@ -11,20 +11,16 @@
   <body>
     <div class="app-shell">
       <main class="canvas-stage" id="canvasStage">
-        <canvas
-          id="board"
-          data-tool="pen"
-          aria-label="可自由绘制的白板画布"
-        ></canvas>
+        <canvas id="board" data-tool="pen"></canvas>
       </main>
 
-      <section class="floating-card slogan-card" id="sloganCard" aria-label="自定义标语">
+      <section class="floating-card slogan-card" id="sloganCard">
         <div class="slogan-display" id="sloganDisplay">
-          <h1 id="sloganText">我的白板</h1>
+          <h1 id="sloganText"></h1>
         </div>
       </section>
 
-      <section class="floating-card clock-card" id="clockCard" aria-label="本机当前时间">
+      <section class="floating-card clock-card" id="clockCard">
         <div id="clockDate" class="clock-date">----年--月--日</div>
         <time id="clockTime" class="clock-time">--:--:--</time>
       </section>
@@ -35,11 +31,8 @@
           class="tool-button icon-only"
           type="button"
           title="菜单"
-          aria-label="打开菜单"
-          aria-expanded="false"
-          aria-controls="appMenu"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
             <path d="M4 6h16"></path>
             <path d="M4 12h16"></path>
             <path d="M4 18h16"></path>
@@ -47,46 +40,63 @@
         </button>
 
         <div id="appMenu" class="popover menu-popover" hidden>
-          <button id="saveImageBtn" class="menu-item" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <path d="M7 10l5 5 5-5"></path>
-              <path d="M12 15V3"></path>
-            </svg>
-            <span>保存为图片</span>
-          </button>
+          <div class="menu-submenu has-popover">
+            <button
+              id="saveImageBtn"
+              class="menu-item has-submenu"
+              type="button"
+            >
+              <svg viewBox="0 0 24 24">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <path d="M7 10l5 5 5-5"></path>
+                <path d="M12 15V3"></path>
+              </svg>
+              <span>保存图片</span>
+              <svg class="submenu-arrow" viewBox="0 0 24 24">
+                <path d="m9 18 6-6-6-6"></path>
+              </svg>
+            </button>
+
+            <div id="exportRangeMenu" class="popover menu-popover export-range-menu" hidden>
+              <button id="exportCurrentBtn" class="menu-item" type="button">
+                <span>保存当前页</span>
+              </button>
+              <button id="exportAllBtn" class="menu-item" type="button">
+                <span>保存全部页面</span>
+              </button>
+            </div>
+          </div>
 
           <button class="menu-item is-reserved" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
               <path d="M14 2v6h6"></path>
             </svg>
-            <span>保存为 PDF</span>
+            <span>保存为.pdf 文件</span>
           </button>
 
           <button class="menu-item is-reserved" type="button" disabled>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
               <path d="M14 2v6h6"></path>
               <path d="M9 13h6"></path>
               <path d="M9 17h4"></path>
             </svg>
-            <span>保存为 .wbwb</span>
+            <span>保存为.wbwb 文件</span>
           </button>
 
           <div class="menu-divider"></div>
 
-          <button id="aboutBtn" class="menu-item" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M12 16v-4"></path>
-              <path d="M12 8h.01"></path>
+          <button id="settingsEntryBtn" class="menu-item" type="button">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
             </svg>
-            <span>关于</span>
+            <span>设置与关于</span>
           </button>
 
           <button id="exitWhiteboardBtn" class="menu-item danger-text" type="button">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
               <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
               <path d="m16 17 5-5-5-5"></path>
               <path d="M21 12H9"></path>
@@ -96,7 +106,7 @@
         </div>
       </div>
 
-      <div class="floating-dock tool-dock" role="toolbar" aria-label="画笔和橡皮擦工具栏">
+      <div class="floating-dock tool-dock">
         <div class="tool-group has-popover">
           <button
             id="penBtn"
@@ -104,10 +114,8 @@
             type="button"
             data-tool="pen"
             title="画笔设置"
-            aria-expanded="false"
-            aria-controls="penPanel"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
               <path d="M12 20h9"></path>
               <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
             </svg>
@@ -123,7 +131,6 @@
                 data-color="#000000"
                 style="--swatch: #000000"
                 title="黑色"
-                aria-label="黑色"
               ></button>
               <button
                 class="color-swatch"
@@ -131,23 +138,6 @@
                 data-color="#dc2626"
                 style="--swatch: #dc2626"
                 title="红色"
-                aria-label="红色"
-              ></button>
-              <button
-                class="color-swatch"
-                type="button"
-                data-color="#f59e0b"
-                style="--swatch: #f59e0b"
-                title="橙色"
-                aria-label="橙色"
-              ></button>
-              <button
-                class="color-swatch"
-                type="button"
-                data-color="#16a34a"
-                style="--swatch: #16a34a"
-                title="绿色"
-                aria-label="绿色"
               ></button>
               <button
                 class="color-swatch"
@@ -155,7 +145,27 @@
                 data-color="#2563eb"
                 style="--swatch: #2563eb"
                 title="蓝色"
-                aria-label="蓝色"
+              ></button>
+              <button
+                class="color-swatch"
+                type="button"
+                data-color="#facc15"
+                style="--swatch: #facc15"
+                title="黄色"
+              ></button>
+              <button
+                class="color-swatch"
+                type="button"
+                data-color="#16a34a"
+                style="--swatch: #16a34a"
+                title="绿色"
+              ></button>
+              <button
+                class="color-swatch"
+                type="button"
+                data-color="#f97316"
+                style="--swatch: #f97316"
+                title="橙色"
               ></button>
               <button
                 class="color-swatch"
@@ -163,7 +173,13 @@
                 data-color="#7c3aed"
                 style="--swatch: #7c3aed"
                 title="紫色"
-                aria-label="紫色"
+              ></button>
+              <button
+                class="color-swatch"
+                type="button"
+                data-color="#ec4899"
+                style="--swatch: #ec4899"
+                title="粉色"
               ></button>
               <label class="color-picker" title="自定义颜色">
                 <input id="customColor" type="color" value="#000000" />
@@ -179,7 +195,7 @@
                 max="24"
                 value="4"
               />
-              <span class="stroke-preview" aria-hidden="true">
+              <span class="stroke-preview">
                 <i id="strokeDot"></i>
               </span>
               <output id="strokeValue" class="stroke-value">4</output>
@@ -194,10 +210,8 @@
             type="button"
             data-tool="eraser"
             title="橡皮擦和清屏设置"
-            aria-expanded="false"
-            aria-controls="eraserPanel"
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
               <path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4L13 21"></path>
               <path d="M22 21H7"></path>
               <path d="m5 11 9 9"></path>
@@ -213,29 +227,20 @@
                 type="range"
                 min="4"
                 max="64"
-                value="18"
+                value="20"
               />
-              <output id="eraserValue" class="stroke-value">18</output>
+              <output id="eraserValue" class="stroke-value">20</output>
             </div>
 
             <div class="panel-divider"></div>
             <div class="panel-title">滑动清屏</div>
-            <div
-              id="slideClear"
-              class="slide-clear"
-              role="slider"
-              aria-label="滑动清屏"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              aria-valuenow="0"
-              tabindex="0"
-            >
+            <div id="slideClear" class="slide-clear">
               <div class="slide-clear-track">
-                <span>拖到右侧清空本页</span>
+                <span>滑动以清屏</span>
                 <div id="slideClearFill" class="slide-clear-fill"></div>
               </div>
               <div id="slideClearThumb" class="slide-clear-thumb">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
                   <path d="M5 12h14"></path>
                   <path d="m13 6 6 6-6 6"></path>
                 </svg>
@@ -252,7 +257,7 @@
           type="button"
           title="上一页"
         >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
             <path d="m15 18-6-6 6-6"></path>
           </svg>
           <span class="button-label">上一页</span>
@@ -264,8 +269,6 @@
             class="page-indicator"
             type="button"
             title="查看全部页面"
-            aria-expanded="false"
-            aria-controls="thumbnailPanel"
           >
             <span id="pageIndicatorText">1 / 1</span>
           </button>
@@ -278,7 +281,7 @@
           title="下一页"
         >
           <span class="button-label">下一页</span>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
             <path d="m9 18 6-6-6-6"></path>
           </svg>
         </button>
@@ -291,26 +294,7 @@
         <div id="thumbnailGrid" class="thumbnail-grid"></div>
       </div>
 
-      <div id="exportModal" class="modal-overlay" hidden>
-        <section class="export-modal" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
-          <h3 id="exportTitle">保存为图片</h3>
-          <p>选择导出范围。多页导出时请选择保存文件夹，程序会按页码逐张写入 PNG。</p>
-
-          <div class="export-actions">
-            <button id="exportCurrentBtn" class="tool-button primary" type="button">
-              导出当前页
-            </button>
-            <button id="exportAllBtn" class="tool-button" type="button">
-              导出全部页面
-            </button>
-            <button id="exportCancelBtn" class="tool-button" type="button">
-              取消
-            </button>
-          </div>
-
-          <div id="exportStatus" class="export-status" aria-live="polite"></div>
-        </section>
-      </div>
+      <div id="exportToast" class="export-toast" hidden></div>
     </div>
 
     <script type="module" src="./js/whiteboard/whiteboard-page.js"></script>

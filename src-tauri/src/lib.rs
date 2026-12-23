@@ -26,7 +26,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             slogan_enabled: true,
-            slogan_text: "我的白板".to_string(),
+            slogan_text: String::new(),
             clock_enabled: true,
         }
     }
@@ -36,15 +36,14 @@ fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let legacy_config_dir = app
         .path()
         .app_config_dir()
-        .map_err(|error| format!("无法获取应用配置目录：{error}"))?;
+        .map_err(|error| format!("{error} 无法获取应用配置目录"))?;
 
     let roaming_dir = legacy_config_dir
         .parent()
         .ok_or_else(|| "无法定位 AppData 配置根目录".to_string())?;
     let config_dir = roaming_dir.join("wbtool");
 
-    fs::create_dir_all(&config_dir)
-        .map_err(|error| format!("无法创建应用配置目录：{error}"))?;
+    fs::create_dir_all(&config_dir).map_err(|error| format!("{error} 无法创建应用配置目录"))?;
 
     let settings_path = config_dir.join("settings.json");
 
@@ -58,11 +57,15 @@ fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(settings_path)
 }
 
-fn schedule_fallback_show(window: WebviewWindow) {
+fn schedule_fallback_show(window: WebviewWindow, minimize_main: bool) {
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(5));
         let _ = window.show();
         let _ = window.set_focus();
+
+        if minimize_main {
+            minimize_main_window(window.app_handle());
+        }
     });
 }
 
@@ -70,6 +73,20 @@ fn focus_existing_window(window: &WebviewWindow) {
     let _ = window.unminimize();
     let _ = window.show();
     let _ = window.set_focus();
+}
+
+fn minimize_main_window(app: &tauri::AppHandle) {
+    if let Some(main_window) = app.get_webview_window("main") {
+        let _ = main_window.minimize();
+    }
+}
+
+fn restore_main_window(app: &tauri::AppHandle) {
+    if let Some(main_window) = app.get_webview_window("main") {
+        let _ = main_window.unminimize();
+        let _ = main_window.show();
+        let _ = main_window.set_focus();
+    }
 }
 
 #[tauri::command]
@@ -88,6 +105,10 @@ fn exit_app(app: tauri::AppHandle) {
 fn show_current_window(window: WebviewWindow) {
     let _ = window.show();
     let _ = window.set_focus();
+
+    if window.label() == "whiteboard" {
+        minimize_main_window(window.app_handle());
+    }
 }
 
 #[tauri::command]
@@ -104,23 +125,19 @@ fn load_settings(app: tauri::AppHandle) -> Result<AppSettings, String> {
         return Ok(AppSettings::default());
     }
 
-    let content = fs::read_to_string(&path)
-        .map_err(|error| format!("无法读取配置文件：{error}"))?;
+    let content = fs::read_to_string(&path).map_err(|error| format!("{error} 无法读取配置文件"))?;
 
     let settings = serde_json::from_str::<AppSettings>(&content).unwrap_or_default();
     Ok(settings)
 }
 
 #[tauri::command]
-fn save_settings(
-    app: tauri::AppHandle,
-    settings: AppSettings,
-) -> Result<AppSettings, String> {
+fn save_settings(app: tauri::AppHandle, settings: AppSettings) -> Result<AppSettings, String> {
     let path = settings_file_path(&app)?;
     let json = serde_json::to_string_pretty(&settings)
-        .map_err(|error| format!("无法序列化配置：{error}"))?;
+        .map_err(|error| format!("{error} 无法序列化配置"))?;
 
-    fs::write(&path, json).map_err(|error| format!("无法写入配置文件：{error}"))?;
+    fs::write(&path, json).map_err(|error| format!("{error} 无法写入配置文件"))?;
 
     // 已打开的白板窗口可实时响应设置变化。
     let _ = app.emit("settings-changed", settings.clone());
@@ -147,6 +164,7 @@ async fn open_child_window(
         "whiteboard" => {
             if let Some(window) = app.get_webview_window("whiteboard") {
                 focus_existing_window(&window);
+                minimize_main_window(&app);
                 return Ok(());
             }
 
@@ -155,7 +173,7 @@ async fn open_child_window(
                 "whiteboard",
                 WebviewUrl::App("whiteboard.html".into()),
             )
-            .title("WBTool - WhiteBoard")
+            .title("WBTool_白板")
             .inner_size(1280.0, 800.0)
             .min_inner_size(960.0, 600.0)
             .resizable(true)
@@ -165,18 +183,19 @@ async fn open_child_window(
             .build()
             .map_err(|error| format!("无法打开白板窗口：{error}"))?;
 
-            schedule_fallback_show(window);
+            schedule_fallback_show(window, true);
             Ok(())
         }
         "settings" => {
+            let target_section = section.unwrap_or_else(|| "general".to_string());
+
             if let Ok(mut stored) = app.state::<Mutex<Option<String>>>().lock() {
-                *stored = section.clone();
+                *stored = Some(target_section.clone());
             }
 
             if let Some(window) = app.get_webview_window("settings") {
                 focus_existing_window(&window);
-                let target = section.unwrap_or_else(|| "general".to_string());
-                let _ = window.emit("settings:navigate", target);
+                let _ = window.emit("settings:navigate", target_section);
                 return Ok(());
             }
 
@@ -185,7 +204,7 @@ async fn open_child_window(
                 "settings",
                 WebviewUrl::App("settings.html".into()),
             )
-            .title("WBTool - 设置")
+            .title("WBTool_设置与关于")
             .inner_size(1040.0, 720.0)
             .min_inner_size(860.0, 600.0)
             .center()
@@ -195,7 +214,7 @@ async fn open_child_window(
             .build()
             .map_err(|error| format!("无法打开设置窗口：{error}"))?;
 
-            schedule_fallback_show(window);
+            schedule_fallback_show(window, false);
             Ok(())
         }
         _ => Err(format!("未知窗口类型：{window_kind}")),
@@ -203,16 +222,16 @@ async fn open_child_window(
 }
 
 #[tauri::command]
-fn save_image_dialog(
+fn choose_image_save_path(
     app: tauri::AppHandle,
-    file_name: String,
-    bytes: Vec<u8>,
+    default_name: String,
 ) -> Result<Option<String>, String> {
     let selected_path = app
         .dialog()
         .file()
         .add_filter("PNG 图片", &["png"])
-        .set_file_name(file_name)
+        .add_filter("JPEG 图片", &["jpg", "jpeg"])
+        .set_file_name(default_name)
         .blocking_save_file();
 
     let Some(file_path) = selected_path else {
@@ -221,19 +240,43 @@ fn save_image_dialog(
 
     let mut path = file_path
         .into_path()
-        .map_err(|_| "无法解析用户选择的保存路径".to_string())?;
+        .map_err(|error| format!("{error} 无法解析用户选择的保存路径"))?;
 
     if path.extension().is_none() {
         path.set_extension("png");
     }
 
-    let mut file = fs::File::create(&path)
-        .map_err(|error| format!("无法创建图片文件：{error}"))?;
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
+    let target_path = PathBuf::from(path);
+
+    if let Some(parent) = target_path.parent() {
+        fs::create_dir_all(parent).map_err(|error| format!("{error} 无法创建保存目录"))?;
+    }
+
+    let mut file =
+        fs::File::create(&target_path).map_err(|error| format!("{error} 无法创建图片文件"))?;
 
     file.write_all(&bytes)
-        .map_err(|error| format!("写入图片文件失败：{error}"))?;
+        .map_err(|error| format!("{error} 写入图片文件失败"))?;
 
-    Ok(Some(path.to_string_lossy().into_owned()))
+    Ok(())
+}
+
+#[tauri::command]
+fn create_export_folder(parent: String, folder_name: String) -> Result<String, String> {
+    let safe_name = Path::new(&folder_name)
+        .file_name()
+        .and_then(|name| name.to_str())
+        .ok_or_else(|| "导出文件夹名称无效".to_string())?;
+
+    let folder_path = PathBuf::from(parent).join(safe_name);
+    fs::create_dir_all(&folder_path).map_err(|error| format!("{error} 无法创建导出文件夹"))?;
+
+    Ok(folder_path.to_string_lossy().into_owned())
 }
 
 #[tauri::command]
@@ -245,7 +288,7 @@ fn pick_folder_dialog(app: tauri::AppHandle) -> Result<Option<String>, String> {
         Some(file_path) => {
             let path = file_path
                 .into_path()
-                .map_err(|_| "无法解析用户选择的文件夹".to_string())?;
+                .map_err(|error| format!("{error} 无法解析用户选择的文件夹"))?;
             Ok(Some(path.to_string_lossy().into_owned()))
         }
     }
@@ -258,8 +301,7 @@ fn write_image_to_folder(
     bytes: Vec<u8>,
 ) -> Result<String, String> {
     let folder_path = PathBuf::from(folder);
-    fs::create_dir_all(&folder_path)
-        .map_err(|error| format!("无法创建导出文件夹：{error}"))?;
+    fs::create_dir_all(&folder_path).map_err(|error| format!("{error} 无法创建导出文件夹"))?;
 
     // 文件名由程序生成，这里仍只取 file_name，避免路径穿越。
     let safe_name = Path::new(&file_name)
@@ -272,11 +314,10 @@ fn write_image_to_folder(
         path.set_extension("png");
     }
 
-    let mut file = fs::File::create(&path)
-        .map_err(|error| format!("无法创建图片文件：{error}"))?;
+    let mut file = fs::File::create(&path).map_err(|error| format!("{error} 无法创建图片文件"))?;
 
     file.write_all(&bytes)
-        .map_err(|error| format!("写入图片文件失败：{error}"))?;
+        .map_err(|error| format!("{error} 写入图片文件失败"))?;
 
     Ok(path.to_string_lossy().into_owned())
 }
@@ -310,17 +351,29 @@ pub fn run() {
             load_settings,
             save_settings,
             consume_settings_intent,
-            save_image_dialog,
+            choose_image_save_path,
+            write_binary_file,
+            create_export_folder,
             pick_folder_dialog,
             write_image_to_folder,
             open_external_link
         ])
         .on_window_event(|window, event| {
-            // 主窗口关闭代表整个程序退出；子窗口关闭使用默认行为，只关闭自身。
+            let app = window.app_handle();
+
+            // 白板正常关闭或异常销毁时恢复主窗口，避免主窗口一直保持最小化。
+            if window.label() == "whiteboard"
+                && matches!(
+                    event,
+                    WindowEvent::CloseRequested { .. } | WindowEvent::Destroyed
+                )
+            {
+                restore_main_window(app);
+            }
+
+            // 主窗口关闭代表整个程序退出；其他子窗口关闭使用默认行为，只关闭自身。
             if window.label() == "main" {
                 if let WindowEvent::CloseRequested { .. } = event {
-                    let app = window.app_handle();
-
                     for (label, child) in app.webview_windows() {
                         if label != "main" {
                             let _ = child.close();
@@ -333,7 +386,7 @@ pub fn run() {
         })
         .setup(|app| {
             if let Some(window) = app.get_webview_window("main") {
-                schedule_fallback_show(window);
+                schedule_fallback_show(window, false);
             }
 
             Ok(())

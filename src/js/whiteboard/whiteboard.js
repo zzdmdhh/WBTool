@@ -3,7 +3,8 @@ const ERASER_WIDTH_RATIO = 2.4;
 export const MAX_PAGE_COUNT = 99;
 const DEFAULT_PEN_COLOR = "#000000";
 const DEFAULT_PEN_WIDTH = 4;
-const DEFAULT_ERASER_WIDTH = 18;
+const DEFAULT_ERASER_WIDTH = 20;
+const DEFAULT_BOARD_BACKGROUND = "#ffffff";
 
 function midpoint(a, b) {
   return {
@@ -26,6 +27,7 @@ export class Whiteboard {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
 
+    // 每一页只保存原始笔画序列，橡皮擦也是带 tool 标记的笔画，不保存画布快照。
     this.pages = [[]];
     this.pageIndex = 0;
 
@@ -70,6 +72,14 @@ export class Whiteboard {
       return this.cssWidth / this.cssHeight;
     }
     return 16 / 9;
+  }
+
+  getBackgroundColor() {
+    const computedColor = window.getComputedStyle(this.canvas).backgroundColor;
+    if (computedColor && computedColor !== "rgba(0, 0, 0, 0)") {
+      return computedColor;
+    }
+    return DEFAULT_BOARD_BACKGROUND;
   }
 
   setTool(tool) {
@@ -176,6 +186,7 @@ export class Whiteboard {
     const strokes = this.pages[this.pageIndex] || [];
 
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    // 画布底色由 CSS 提供，位图保持透明，避免橡皮擦合成时误删底色。
     ctx.clearRect(0, 0, this.cssWidth, this.cssHeight);
 
     for (const stroke of strokes) {
@@ -196,8 +207,6 @@ export class Whiteboard {
     targetCtx.save();
     targetCtx.setTransform(1, 0, 0, 1, 0, 0);
     targetCtx.clearRect(0, 0, width, height);
-    targetCtx.fillStyle = "#ffffff";
-    targetCtx.fillRect(0, 0, width, height);
     targetCtx.translate(offsetX, offsetY);
     targetCtx.scale(scale, scale);
 
@@ -206,14 +215,21 @@ export class Whiteboard {
     }
 
     targetCtx.restore();
+
+    // 笔画绘制完成后再把画布底色垫到透明像素下方，避免橡皮擦误删底色。
+    targetCtx.save();
+    targetCtx.globalCompositeOperation = "destination-over";
+    targetCtx.fillStyle = this.getBackgroundColor();
+    targetCtx.fillRect(0, 0, width, height);
+    targetCtx.restore();
   }
 
   renderPageToCanvas(pageIndex) {
     const width = this.canvas.width;
     const height = this.canvas.height;
 
-    // 先在透明图层上绘制笔画和橡皮擦，再整体铺白底，
-    // 避免 destination-out 把最终导出的白色背景也擦成透明。
+    // 笔画层保持透明，橡皮擦只擦除笔画像素；最后整体合成当前画布底色，
+    // 因此导出的 JPG/PNG 不依赖透明通道，也不会产生白色覆盖擦痕。
     const strokeLayer = document.createElement("canvas");
     strokeLayer.width = width;
     strokeLayer.height = height;
@@ -230,7 +246,7 @@ export class Whiteboard {
     output.height = height;
 
     const outputCtx = output.getContext("2d");
-    outputCtx.fillStyle = "#ffffff";
+    outputCtx.fillStyle = this.getBackgroundColor();
     outputCtx.fillRect(0, 0, width, height);
     outputCtx.drawImage(strokeLayer, 0, 0);
 
@@ -263,8 +279,12 @@ export class Whiteboard {
     };
   }
 
+  isEraserStroke(stroke) {
+    return stroke.tool === "eraser";
+  }
+
   strokeWidthFor(stroke) {
-    return stroke.tool === "eraser"
+    return this.isEraserStroke(stroke)
       ? stroke.width * ERASER_WIDTH_RATIO
       : stroke.width;
   }
@@ -274,7 +294,8 @@ export class Whiteboard {
     ctx.lineJoin = "round";
     ctx.lineWidth = this.strokeWidthFor(stroke);
 
-    if (stroke.tool === "eraser") {
+    if (this.isEraserStroke(stroke)) {
+      // 橡皮擦不使用白色颜料，只在笔画层按擦除规则降低已有笔画透明度。
       ctx.globalCompositeOperation = "destination-out";
       ctx.strokeStyle = "rgba(0, 0, 0, 1)";
       ctx.fillStyle = "rgba(0, 0, 0, 1)";
@@ -325,6 +346,7 @@ export class Whiteboard {
 
     const point = this.getPoint(event);
     const stroke = {
+      // tool 为 pen 或 eraser，是笔画类型标记；橡皮擦不保存为白色画笔。
       tool: this.tool,
       color: this.color,
       width: this.lineWidth,

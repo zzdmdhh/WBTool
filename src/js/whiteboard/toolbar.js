@@ -1,25 +1,30 @@
 // 白板工具栏：绘画参数、页面导航、缩略图、菜单和图片导出交互。
-import { saveAllPagesAsImages, savePageAsImage } from "./exporter.js";
+import { saveAllPagesAsImages, saveCurrentPage } from "./exporter.js";
 import { renderThumbnails } from "./thumbnails.js";
 import { closeCurrentWindow } from "../common/exit.js";
+import {
+  bindPopoverDismiss,
+  closeAllPopovers,
+  setPopoverOpen,
+  togglePopover,
+} from "../common/popover.js";
 import { openChildWindow } from "../common/tauri-api.js";
 
 const DEFAULT_PEN_COLOR = "#000000";
 const DEFAULT_PEN_WIDTH = 4;
-const DEFAULT_ERASER_WIDTH = 18;
+const DEFAULT_ERASER_WIDTH = 20;
 
 export function initToolbar(board) {
   const menuButton = document.querySelector("#menuBtn");
   const appMenu = document.querySelector("#appMenu");
   const saveImageButton = document.querySelector("#saveImageBtn");
-  const aboutButton = document.querySelector("#aboutBtn");
+  const exportRangeMenu = document.querySelector("#exportRangeMenu");
+  const settingsEntryButton = document.querySelector("#settingsEntryBtn");
   const exitButton = document.querySelector("#exitWhiteboardBtn");
 
-  const exportModal = document.querySelector("#exportModal");
   const exportCurrentButton = document.querySelector("#exportCurrentBtn");
   const exportAllButton = document.querySelector("#exportAllBtn");
-  const exportCancelButton = document.querySelector("#exportCancelBtn");
-  const exportStatus = document.querySelector("#exportStatus");
+  const exportToast = document.querySelector("#exportToast");
 
   const penButton = document.querySelector("#penBtn");
   const eraserButton = document.querySelector("#eraserBtn");
@@ -56,74 +61,22 @@ export function initToolbar(board) {
   board.setColor(penDraft.color);
   board.setLineWidth(penDraft.width);
 
-  function setPopoverOpen(panel, trigger, open) {
-    if (!panel || !trigger) return;
-    panel.hidden = !open;
-    trigger.setAttribute("aria-expanded", String(open));
-  }
+  let exportToastTimer = null;
 
-  function closeAllPopovers(exceptPanel = null) {
-    document.querySelectorAll(".popover").forEach((panel) => {
-      if (panel !== exceptPanel) panel.hidden = true;
-    });
+  function showExportToast(text, isError = false, duration = 2600) {
+    if (!exportToast) return;
 
-    document.querySelectorAll("[aria-controls]").forEach((trigger) => {
-      const controlled = document.getElementById(
-        trigger.getAttribute("aria-controls"),
-      );
-      if (controlled !== exceptPanel) {
-        trigger.setAttribute("aria-expanded", "false");
-      }
-    });
-  }
+    window.clearTimeout(exportToastTimer);
+    exportToast.textContent = text;
+    exportToast.classList.toggle("is-error", isError);
+    exportToast.hidden = !text;
 
-  function togglePopover(panel, trigger) {
-    const shouldOpen = panel.hidden;
-    closeAllPopovers(panel);
-    setPopoverOpen(panel, trigger, shouldOpen);
-  }
-
-  function setExportStatus(text, isError = false) {
-    if (!exportStatus) return;
-    exportStatus.textContent = text;
-    exportStatus.classList.toggle("is-error", isError);
-  }
-
-  function openExportModal() {
-    closeAllPopovers();
-    setExportStatus("");
-    exportModal.hidden = false;
-  }
-
-  function closeExportModal() {
-    if (exporting) return;
-    exportModal.hidden = true;
-  }
-
-  document.addEventListener("pointerdown", (event) => {
-    if (!event.target.closest(".has-popover, .popover")) {
-      closeAllPopovers();
+    if (text && duration > 0) {
+      exportToastTimer = window.setTimeout(() => {
+        exportToast.hidden = true;
+      }, duration);
     }
-
-    if (
-      exportModal &&
-      !exportModal.hidden &&
-      event.target === exportModal
-    ) {
-      closeExportModal();
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key !== "Escape") return;
-
-    if (exportModal && !exportModal.hidden) {
-      closeExportModal();
-      return;
-    }
-
-    closeAllPopovers();
-  });
+  }
 
   function syncToolButtons() {
     const activeTool = board.tool;
@@ -132,7 +85,6 @@ export function initToolbar(board) {
       if (!button) return;
       const active = button.dataset.tool === activeTool;
       button.classList.toggle("is-active", active);
-      button.setAttribute("aria-pressed", String(active));
     });
   }
 
@@ -168,7 +120,7 @@ export function initToolbar(board) {
     if (prevButton) prevButton.disabled = index === 0;
     if (nextButton) {
       nextButton.disabled = index === count - 1 && !board.canAddPage();
-      nextButton.title = nextButton.disabled ? "最多支持 99 页" : "下一页";
+      nextButton.title = nextButton.disabled ? "暂时只支持至多 99 个页面" : "下一页";
     }
 
     if (thumbnailPanel && !thumbnailPanel.hidden) {
@@ -184,30 +136,41 @@ export function initToolbar(board) {
 
   menuButton?.addEventListener("click", (event) => {
     event.stopPropagation();
-    togglePopover(appMenu, menuButton);
+    togglePopover(appMenu);
   });
 
   penButton?.addEventListener("click", (event) => {
     event.stopPropagation();
-    board.setTool("pen");
-    board.setColor(penDraft.color);
-    board.setLineWidth(penDraft.width);
-    syncToolButtons();
+
+    if (board.tool !== "pen") {
+      board.setTool("pen");
+      board.setColor(penDraft.color);
+      board.setLineWidth(penDraft.width);
+      syncToolButtons();
+      syncPenPanel();
+      closeAllPopovers();
+      return;
+    }
+
     syncPenPanel();
-    togglePopover(penPanel, penButton);
+    togglePopover(penPanel);
   });
 
   eraserButton?.addEventListener("click", (event) => {
     event.stopPropagation();
 
-    eraserDraftWidth =
-      board.tool === "eraser" ? board.lineWidth : eraserDraftWidth;
+    if (board.tool !== "eraser") {
+      board.setTool("eraser");
+      board.setLineWidth(eraserDraftWidth);
+      syncToolButtons();
+      syncEraserPanel();
+      closeAllPopovers();
+      return;
+    }
 
-    board.setTool("eraser");
-    board.setLineWidth(eraserDraftWidth);
-    syncToolButtons();
+    eraserDraftWidth = board.lineWidth;
     syncEraserPanel();
-    togglePopover(eraserPanel, eraserButton);
+    togglePopover(eraserPanel);
   });
 
   penColorButtons.forEach((button) => {
@@ -253,35 +216,36 @@ export function initToolbar(board) {
 
     if (shouldOpen) {
       renderThumbnails(thumbnailGrid, board, jumpToPage);
-      setPopoverOpen(thumbnailPanel, pageIndicator, true);
+      setPopoverOpen(thumbnailPanel, true);
     } else {
-      setPopoverOpen(thumbnailPanel, pageIndicator, false);
+      setPopoverOpen(thumbnailPanel, false);
     }
   });
 
-  saveImageButton?.addEventListener("click", () => {
-    openExportModal();
+  saveImageButton?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    togglePopover(exportRangeMenu);
   });
-
-  exportCancelButton?.addEventListener("click", closeExportModal);
 
   exportCurrentButton?.addEventListener("click", async () => {
     if (exporting) return;
+
+    closeAllPopovers();
     exporting = true;
     exportCurrentButton.disabled = true;
     exportAllButton.disabled = true;
-    setExportStatus("正在生成当前页图片…");
+    showExportToast("正在准备保存当前页", false, 0);
 
     try {
-      const result = await savePageAsImage(board);
+      const result = await saveCurrentPage(board);
       if (result.cancelled) {
-        setExportStatus("已取消保存。");
+        showExportToast("已取消保存");
       } else {
-        exportModal.hidden = true;
+        showExportToast("当前页已保存");
       }
     } catch (error) {
       console.error("保存图片失败", error);
-      setExportStatus("保存失败，请更换位置后重试。", true);
+      showExportToast("当前页保存失败", true, 4000);
     } finally {
       exporting = false;
       exportCurrentButton.disabled = false;
@@ -291,24 +255,26 @@ export function initToolbar(board) {
 
   exportAllButton?.addEventListener("click", async () => {
     if (exporting) return;
+
+    closeAllPopovers();
     exporting = true;
     exportCurrentButton.disabled = true;
     exportAllButton.disabled = true;
-    setExportStatus("正在准备批量导出…");
+    showExportToast("正在准备保存所有页", false, 0);
 
     try {
       const result = await saveAllPagesAsImages(board, (current, total) => {
-        setExportStatus(`正在导出第 ${current} / ${total} 页…`);
+        showExportToast(`正在导出第 ${current}/${total} 页`, false, 0);
       });
 
       if (result.cancelled) {
-        setExportStatus("已取消导出。");
+        showExportToast("已取消保存");
       } else {
-        exportModal.hidden = true;
+        showExportToast(`已成功保存 ${result.count} 页图片`);
       }
     } catch (error) {
       console.error("批量保存图片失败", error);
-      setExportStatus("批量导出失败，请更换文件夹后重试。", true);
+      showExportToast("批量导出失败", true, 4000);
     } finally {
       exporting = false;
       exportCurrentButton.disabled = false;
@@ -316,10 +282,10 @@ export function initToolbar(board) {
     }
   });
 
-  aboutButton?.addEventListener("click", () => {
+  settingsEntryButton?.addEventListener("click", () => {
     closeAllPopovers();
-    openChildWindow("settings", "about:whiteboard").catch((error) => {
-      console.error("打开关于页面失败", error);
+    openChildWindow("settings", "whiteboard").catch((error) => {
+      console.error("打开设置与关于窗口失败", error);
     });
   });
 
@@ -327,6 +293,7 @@ export function initToolbar(board) {
     void closeCurrentWindow();
   });
 
+  bindPopoverDismiss();
   initSlideToClear();
 
   board.onChange = updatePageIndicator;
@@ -350,10 +317,6 @@ export function initToolbar(board) {
       currentX = Math.max(0, Math.min(maxDistance, x));
       slideClearThumb.style.transform = `translateX(${currentX}px)`;
       slideClearFill.style.width = `${currentX + slideClearThumb.offsetWidth}px`;
-      slideClear.setAttribute(
-        "aria-valuenow",
-        maxDistance > 0 ? String(Math.round((currentX / maxDistance) * 100)) : "0",
-      );
     };
 
     const animateToStart = () => {

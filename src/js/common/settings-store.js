@@ -3,7 +3,7 @@ import { invoke, listenTauriEvent } from "./tauri-api.js";
 
 export const DEFAULT_SETTINGS = Object.freeze({
   sloganEnabled: true,
-  sloganText: "我的白板",
+  sloganText: "",
   clockEnabled: true,
 });
 
@@ -18,9 +18,7 @@ function normalizeSettings(value = {}) {
   merged.sloganEnabled = Boolean(merged.sloganEnabled);
   merged.clockEnabled = Boolean(merged.clockEnabled);
   merged.sloganText =
-    typeof merged.sloganText === "string" && merged.sloganText.trim()
-      ? merged.sloganText.trim()
-      : DEFAULT_SETTINGS.sloganText;
+    typeof merged.sloganText === "string" ? merged.sloganText.trim() : "";
 
   return merged;
 }

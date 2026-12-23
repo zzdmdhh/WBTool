@@ -13,7 +13,7 @@ whiteboardButton?.addEventListener("click", () => {
 });
 
 settingsButton?.addEventListener("click", () => {
-  openChildWindow("settings").catch((error) => {
+  openChildWindow("settings", "general").catch((error) => {
     console.error("打开设置失败", error);
   });
 });

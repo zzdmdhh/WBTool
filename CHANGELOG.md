@@ -1,23 +1,82 @@
 # 更新日志
+# CHANGELOG
+
+### 除中文版，其他版本翻译由AI完成
+
+## Alpha 0.1.1 - 2026-12-23
+
+### 修复
+- 修复部分场景下白板模块与主界面抢置顶的问题，调整打开白板模块相关逻辑
+
+### 新增
+- 新增白板导出二级菜单，支持导出为 PNG、JPG 文件
+
+### 调整
+- 调整画笔、橡皮擦按钮点击交互逻辑和默认粗细
+- 调整部分界面文字、图标、按钮等的展示，优化操作逻辑与视觉表现
+- 代码整理优化，提升运行效率
+
+### 预留
+- 预留课程表模块入口
+- 预留课程表模块设置项
+- 预留 .pdf 文件导出入口
+- 预留 .wbwb 工程文件导出入口
+- 预留检查更新按钮
+
+### 备注
+- 程序设置配置文件存放路径：`%APPDATA%\wbtool\settings.json`
+
+## Alpha 0.1.1 - 2026-12-23
+
+### Fixed
+- Fixed an issue where the whiteboard module and the main window could compete for top focus in some scenarios, and adjusted the whiteboard opening logic.
+
+### Added
+- Added a secondary whiteboard export menu supporting PNG and JPG export.
+
+### Changed
+- Adjusted the click interaction and default width of the pen and eraser buttons.
+- Updated selected interface text, icons, and buttons to improve interaction and visual presentation.
+- Refactored and optimized the code structure for better operating efficiency.
+
+### Reserved
+- Reserved the schedule module entry.
+- Reserved schedule module settings.
+- Reserved the `.pdf` export entry.
+- Reserved the `.wbwb` project file export entry.
+- Reserved the check-for-updates button.
+
+### Notes
+- Application settings are stored at `%APPDATA%\wbtool\settings.json`.
 
 ## Alpha 0.1.0 - 2026-12-22
 
 ### 新增
+- 新增程序主界面（临时版），实现各模块打开、程序退出功能
+- 新增白板模块：基础绘制、时间显示、标语显示、多页管理、图片导出
+- 新增设置与关于模块：支持部分内容自定义设置、查看项目介绍
 
-- 新增主调度主窗口，常驻运行；支持独立子窗口：白板、设置，子窗口独立关闭，主窗口关闭则整体退出程序。
-- 新增主界面入口：打开白板、课程表（预留，正在开发中）、设置、退出程序。
-- 新增设置面板：通用设置、白板设置、课程表设置（预留）、关于分组。
-- 新增白板模块：自由绘制画笔、橡皮擦、多页管理、缩略图切换、标语、时间显示、滑动清屏。
-- 新增白板折叠菜单：保存图片、预留 PDF、预留 .wbwb、关于白板、退出白板。
-- 新增配置持久化存储，白板标语、时间显示状态可保存。
-- 新增关于页面，支持分模块：WBTool、白板、课程表（预留）。
-- 统一图标资源管理，区分带文字 / 无文字 Logo 图标。
-- 基础窗口生命周期管理、UI 基础组件、按钮样式体系搭建。
-- 新增 Alpha 0.1.0 版本标识展示。
-- 新增设置页标语内容输入框，并与标语显示开关联动。
-- 新增白板标语只读展示与设置端统一维护能力。
-- 新增白板日期、时间同字号视觉样式。
-- 新增滑动清屏高危操作红色样式、填充终点对齐和圆形粗细滑块。
-- 新增白板右侧单列、自底部向上排列的缩略图列表。
-- 新增关于页 GitHub 地址与版本号分层展示。
-- 新增 `%APPDATA%\wbtool\settings.json` 配置目录，并兼容读取旧版配置文件。
+### 预留
+- 预留课程表模块入口
+- 预留课程表模块设置项
+- 预留 PDF 导出入口
+- 预留 .wbwb 工程文件导出入口
+
+### 备注
+- 程序设置配置文件存放路径：`%APPDATA%\wbtool\settings.json`
+
+## Alpha 0.1.0 - 2026-12-22
+
+### Added
+- Added a temporary main application window for opening modules and exiting the program.
+- Added the whiteboard module with basic drawing, time display, slogan display, page management, and image export.
+- Added the Settings & About module with partial customization and project information.
+
+### Reserved
+- Reserved the schedule module entry.
+- Reserved schedule settings.
+- Reserved the PDF export entry.
+- Reserved the `.wbwb` project file export entry.
+
+### Notes
+- Application settings are stored at `%APPDATA%\wbtool\settings.json`.

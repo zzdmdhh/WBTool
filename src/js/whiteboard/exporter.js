@@ -1,5 +1,7 @@
-// 白板页面 PNG 合成、单页保存和多页批量导出。
-import { invoke } from "../common/tauri-api.js";
+// 白板图片编码、单页另存和多页文件夹批量导出。
+import { hasTauri, invoke } from "../common/tauri-api.js";
+
+const EXPORT_NAME_PREFIX = "WBT_Whiteboard";
 
 function timestamp() {
   const now = new Date();
@@ -9,24 +11,39 @@ function timestamp() {
     now.getFullYear(),
     pad(now.getMonth() + 1),
     pad(now.getDate()),
-    "-",
     pad(now.getHours()),
     pad(now.getMinutes()),
     pad(now.getSeconds()),
-  ].join("");
+  ].join("-");
 }
 
-function canvasToPngBlob(canvas) {
+function exportBaseName() {
+  return `${EXPORT_NAME_PREFIX}_${timestamp()}`;
+}
+
+function imageFormatFromPath(filePath) {
+  const extension = filePath.split(".").pop()?.toLowerCase();
+  return extension === "jpg" || extension === "jpeg" ? "jpeg" : "png";
+}
+
+function canvasToBlob(canvas, format = "png") {
+  const mimeType = format === "jpeg" ? "image/jpeg" : "image/png";
+  const quality = format === "jpeg" ? 0.92 : undefined;
+
   return new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) resolve(blob);
-      else reject(new Error("图片生成失败"));
-    }, "image/png");
+    canvas.toBlob(
+      (blob) => {
+        if (blob) resolve(blob);
+        else reject(new Error("图片生成失败"));
+      },
+      mimeType,
+      quality,
+    );
   });
 }
 
-async function canvasToBytes(canvas) {
-  const blob = await canvasToPngBlob(canvas);
+async function canvasToBytes(canvas, format = "png") {
+  const blob = await canvasToBlob(canvas, format);
   const buffer = await blob.arrayBuffer();
   return Array.from(new Uint8Array(buffer));
 }
@@ -44,71 +61,73 @@ function downloadInBrowser(blob, fileName) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-export async function savePageAsImage(board, pageIndex = null) {
+export async function saveCurrentPage(board, pageIndex = null) {
   const targetIndex =
     Number.isInteger(pageIndex) && pageIndex >= 0
       ? pageIndex
       : board.getPageState().index;
-  const page = targetIndex + 1;
-  const fileName = `WBTool-Page-${page}-${timestamp()}.png`;
+
+  const defaultName = exportBaseName();
   const canvas = board.renderPageToCanvas(targetIndex);
 
-  try {
-    const bytes = await canvasToBytes(canvas);
-    const savedPath = await invoke("save_image_dialog", {
-      fileName,
-      bytes,
-    });
-
-    if (!savedPath) {
-      return { saved: false, cancelled: true };
-    }
-
-    return { saved: true, path: savedPath };
-  } catch (error) {
-    if (window.__TAURI__) throw error;
-
-    const blob = await canvasToPngBlob(canvas);
-    downloadInBrowser(blob, fileName);
+  if (!hasTauri()) {
+    const blob = await canvasToBlob(canvas, "png");
+    downloadInBrowser(blob, `${defaultName}.png`);
     return { saved: true, fallback: "browser-download" };
   }
+
+  const selectedPath = await invoke("choose_image_save_path", {
+    defaultName,
+  });
+
+  if (!selectedPath) {
+    return { saved: false, cancelled: true };
+  }
+
+  const format = imageFormatFromPath(selectedPath);
+  const bytes = await canvasToBytes(canvas, format);
+
+  await invoke("write_binary_file", {
+    path: selectedPath,
+    bytes,
+  });
+
+  return { saved: true, path: selectedPath };
 }
 
 export async function saveAllPagesAsImages(board, onProgress = null) {
   const count = board.pageCount;
-  const stamp = timestamp();
+  const folderName = exportBaseName();
 
-  let folder = null;
-  try {
-    folder = await invoke("pick_folder_dialog");
-  } catch (error) {
-    if (!window.__TAURI__) {
-      // 浏览器调试环境：逐页下载。
-      for (let index = 0; index < count; index += 1) {
-        onProgress?.(index + 1, count);
-        const canvas = board.renderPageToCanvas(index);
-        const blob = await canvasToPngBlob(canvas);
-        downloadInBrowser(blob, `WBTool-Page-${index + 1}-${stamp}.png`);
-      }
-
-      return { saved: true, fallback: "browser-download", count };
+  if (!hasTauri()) {
+    for (let index = 0; index < count; index += 1) {
+      onProgress?.(index + 1, count);
+      const canvas = board.renderPageToCanvas(index);
+      const blob = await canvasToBlob(canvas, "png");
+      downloadInBrowser(blob, `${String(index + 1).padStart(2, "0")}.png`);
     }
 
-    throw error;
+    return { saved: true, fallback: "browser-download", count };
   }
 
-  if (!folder) {
+  const parentFolder = await invoke("pick_folder_dialog");
+  if (!parentFolder) {
     return { saved: false, cancelled: true };
   }
+
+  const folder = await invoke("create_export_folder", {
+    parent: parentFolder,
+    folderName,
+  });
 
   const paths = [];
 
   for (let index = 0; index < count; index += 1) {
     onProgress?.(index + 1, count);
 
-    const fileName = `WBTool-Page-${index + 1}-${stamp}.png`;
+    const fileName = `${String(index + 1).padStart(2, "0")}.png`;
     const canvas = board.renderPageToCanvas(index);
-    const bytes = await canvasToBytes(canvas);
+    const bytes = await canvasToBytes(canvas, "png");
 
     const path = await invoke("write_image_to_folder", {
       folder,

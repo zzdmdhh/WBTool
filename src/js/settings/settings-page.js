@@ -14,6 +14,7 @@ const sloganTextRow = document.querySelector("#sloganTextRow");
 const sloganTextInput = document.querySelector("#sloganText");
 const clockEnabled = document.querySelector("#clockEnabled");
 const saveState = document.querySelector("#saveState");
+const DEFAULT_PANEL = "panel-general";
 
 let saveStateTimer = null;
 let sloganTextTimer = null;
@@ -22,7 +23,6 @@ function activateTab(targetId) {
   tabs.forEach((tab) => {
     const active = tab.dataset.target === targetId;
     tab.classList.toggle("is-active", active);
-    tab.setAttribute("aria-selected", String(active));
   });
 
   panels.forEach((panel) => {
@@ -62,7 +62,7 @@ function navigate(target) {
   }
 }
 
-function showSavedState(text = "已保存") {
+function showSavedState(text = "保存成功") {
   if (!saveState) return;
 
   saveState.textContent = text;
@@ -146,11 +146,20 @@ async function initialize() {
     console.error("读取设置失败", error);
   }
 
+  let hasIntent = false;
+
   try {
     const intent = await invoke("consume_settings_intent");
-    if (intent) navigate(intent);
+    if (intent) {
+      hasIntent = true;
+      navigate(intent);
+    }
   } catch {
     // 浏览器调试环境没有桌面端启动参数。
+  }
+
+  if (!hasIntent) {
+    activateTab(DEFAULT_PANEL);
   }
 
   notifyPageReady();

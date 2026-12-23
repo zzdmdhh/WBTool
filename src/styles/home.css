@@ -65,6 +65,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 9px;
   border-radius: 15px;
   font-size: 17px;
   font-weight: 800;
@@ -80,12 +81,21 @@
   transform: translateY(1px);
 }
 
-/* 主要入口统一使用蓝底白字和蓝色光晕。 */
+.button-icon {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 主要入口统一使用蓝底白字，不使用外发光。 */
 .home-button.primary {
   border: 1px solid var(--primary);
   background: var(--primary);
   color: #ffffff;
-  box-shadow: 0 14px 28px rgba(37, 99, 235, 0.28);
 }
 
 .home-button.primary:hover:not(:disabled) {
@@ -93,15 +103,15 @@
   background: var(--primary-dark);
 }
 
-.home-button.secondary {
-  border: 1px solid #cbd5e1;
-  background: rgba(255, 255, 255, 0.94);
-  color: #1e3a8a;
+.home-button.danger {
+  border: 1px solid var(--danger);
+  background: var(--danger);
+  color: #ffffff;
 }
 
-.home-button.secondary:hover {
-  border-color: #93c5fd;
-  background: #eff6ff;
+.home-button.danger:hover {
+  border-color: var(--danger-dark);
+  background: var(--danger-dark);
 }
 
 .home-button:disabled {

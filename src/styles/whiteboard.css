@@ -22,6 +22,7 @@
   --primary-soft: #eff6ff;
   --danger: #dc2626;
   --danger-dark: #b91c1c;
+  --board-background: #ffffff;
   --shadow: 0 14px 38px rgba(15, 23, 42, 0.16);
 }
 
@@ -35,7 +36,7 @@ body {
   height: 100%;
   margin: 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--board-background);
 }
 
 button,
@@ -55,7 +56,7 @@ button {
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--board-background);
 }
 
 /* 画布始终铺满整个窗口，悬浮组件不参与布局占位。 */
@@ -63,13 +64,14 @@ button {
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: #ffffff;
+  background: var(--board-background);
 }
 
 #board {
   display: block;
   width: 100%;
   height: 100%;
+  background: var(--board-background);
   touch-action: none;
   user-select: none;
 }
@@ -477,6 +479,33 @@ input[type="range"]:focus-visible,
   background: #e5e7eb;
 }
 
+.menu-submenu {
+  position: relative;
+}
+
+.menu-item.has-submenu {
+  justify-content: flex-start;
+}
+
+.submenu-arrow {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.export-range-menu {
+  top: -7px;
+  bottom: auto;
+  left: calc(100% + 10px);
+  min-width: 176px;
+  padding: 7px;
+}
+
 /* 橡皮擦面板内的滑动清屏 */
 .slide-clear {
   position: relative;
@@ -716,69 +745,26 @@ input[type="range"]:focus-visible,
   }
 }
 
-/* 导出范围弹窗 */
-.modal-overlay {
+/* 导出进度与结果提示 */
+.export-toast {
   position: fixed;
-  inset: 0;
-  z-index: 80;
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  background: rgba(15, 23, 42, 0.34);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.export-modal {
-  width: min(460px, 92vw);
-  padding: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 24px;
-  background: #ffffff;
-  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28);
-}
-
-.export-modal h3 {
-  margin: 0 0 10px;
-  color: #0f172a;
-  font-size: 22px;
-  font-weight: 900;
-}
-
-.export-modal p {
-  margin: 0;
-  color: #64748b;
-  font-size: 14px;
-  line-height: 1.75;
-}
-
-.export-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-}
-
-.tool-button.primary {
-  border-color: var(--primary);
-  background: var(--primary);
+  left: 50%;
+  bottom: 88px;
+  z-index: 90;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 11px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.92);
   color: #ffffff;
-}
-
-.tool-button.primary:hover:not(:disabled) {
-  border-color: var(--primary-dark);
-  background: var(--primary-dark);
-  color: #ffffff;
-}
-
-.export-status {
-  min-height: 22px;
-  margin-top: 14px;
-  color: var(--primary-dark);
+  box-shadow: var(--shadow);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 700;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
-.export-status.is-error {
-  color: var(--danger);
+.export-toast.is-error {
+  background: rgba(185, 28, 28, 0.94);
 }
