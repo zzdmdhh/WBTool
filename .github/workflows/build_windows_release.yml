@@ -1,4 +1,4 @@
-name: 02‑手动构建Windows_x64发行包
+name: 02_手动构建Windows_x64发行包
 
 on:
   workflow_dispatch:
@@ -151,10 +151,6 @@ jobs:
           $notes = $env:RELEASE_NOTES_INPUT -replace '\\n', "`n"
           Set-Content -LiteralPath $notesPath -Value $notes -Encoding utf8
           "RELEASE_NOTES_PATH=$notesPath" >> $env:GITHUB_ENV
-
-      # 安装 GitHub CLI
-      - name: Install GitHub CLI
-        uses: mislav/setup-gh@v1
 
       # 创建/更新Release
       - name: Create or update GitHub Release
