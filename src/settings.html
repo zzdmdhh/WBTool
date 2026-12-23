@@ -91,6 +91,20 @@
                 />
               </div>
 
+              <div id="sloganStyleRow" class="setting-control-grid">
+                <div class="control-field">
+                  <label for="sloganFontSize">
+                    <span>标语字号</span>
+                    <output id="sloganFontSizeValue">24</output>
+                  </label>
+                  <input id="sloganFontSize" type="range" min="12" max="72" step="1" value="24" />
+                </div>
+                <div class="control-field color-control">
+                  <label for="sloganColor">标语颜色</label>
+                  <input id="sloganColor" type="color" value="#111827" />
+                </div>
+              </div>
+
               <div class="setting-row">
                 <div class="setting-info">
                   <label for="clockEnabled">显示时间</label>
@@ -101,12 +115,35 @@
                   <span class="switch-track"></span>
                 </label>
               </div>
+
+              <div id="clockStyleRow" class="setting-control-grid">
+                <div class="control-field">
+                  <label for="clockFontSize">
+                    <span>时间字号</span>
+                    <output id="clockFontSizeValue">36</output>
+                  </label>
+                  <input id="clockFontSize" type="range" min="12" max="96" step="1" value="36" />
+                </div>
+                <div class="control-field color-control">
+                  <label for="clockColor">时间颜色</label>
+                  <input id="clockColor" type="color" value="#000000" />
+                </div>
+              </div>
             </form>
           </section>
 
           <section id="panel-schedule" class="settings-panel" hidden>
             <h2>课程表设置</h2>
-            <p class="settings-placeholder">正在开发中</p>
+
+            <div class="setting-row">
+              <div class="setting-info">
+                <label for="courseSettingsBtn">课程设置</label>
+                <p>课程信息编辑功能暂未启用，当前仅保留设置入口。</p>
+              </div>
+              <button id="courseSettingsBtn" class="reserved-action-button" type="button" disabled>
+                课程设置
+              </button>
+            </div>
           </section>
 
           <section id="panel-about" class="settings-panel about-panel" hidden>
@@ -146,7 +183,7 @@
                     <button class="update-button" type="button" disabled>
                       检查更新
                     </button>
-                    <span class="about-version">Alpha 0.1.1</span>
+                    <span class="about-version">Alpha 0.1.2</span>
                   </div>
                 </div>
               </div>

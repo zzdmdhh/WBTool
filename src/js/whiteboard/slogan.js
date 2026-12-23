@@ -3,9 +3,15 @@ export function initSlogan(elements, options = {}) {
   const { card, text } = elements;
   let enabled = options.visible !== false;
   let content = options.initialText || "";
+  let fontSize = options.fontSize || null;
+  let color = options.color || null;
 
   function render() {
-    if (text) text.textContent = content;
+    if (text) {
+      text.textContent = content;
+      if (fontSize) text.style.fontSize = `${fontSize}px`;
+      if (color) text.style.color = color;
+    }
     if (card) card.hidden = !enabled || !content.trim();
   }
 
@@ -19,7 +25,17 @@ export function initSlogan(elements, options = {}) {
     render();
   }
 
+  function setStyle(style = {}) {
+    if (Number.isFinite(Number(style.fontSize))) {
+      fontSize = Number(style.fontSize);
+    }
+    if (typeof style.color === "string" && style.color) {
+      color = style.color;
+    }
+    render();
+  }
+
   render();
 
-  return { setText, setVisible };
+  return { setText, setVisible, setStyle };
 }

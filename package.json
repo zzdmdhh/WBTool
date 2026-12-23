@@ -1,12 +1,15 @@
 {
   "name": "wbtool",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "tauri": "tauri"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
+  },
+  "dependencies": {
+    "jspdf": "^2.5.2"
   }
 }

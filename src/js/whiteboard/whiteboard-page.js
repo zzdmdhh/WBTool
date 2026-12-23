@@ -8,24 +8,38 @@ import { loadSettings, onSettingsChange } from "../common/settings-store.js";
 
 const board = new Whiteboard(document.querySelector("#board"));
 
-startClock(
-  document.querySelector("#clockDate"),
-  document.querySelector("#clockTime"),
-);
+const clockDateElement = document.querySelector("#clockDate");
+const clockTimeElement = document.querySelector("#clockTime");
+const sloganTextElement = document.querySelector("#sloganText");
+
+startClock(clockDateElement, clockTimeElement);
 
 const sloganApi = initSlogan({
   card: document.querySelector("#sloganCard"),
-  text: document.querySelector("#sloganText"),
+  text: sloganTextElement,
 });
 
 initToolbar(board);
 
+function applyClockStyle(element, fontSize, color) {
+  if (!element) return;
+  element.style.fontSize = `${fontSize}px`;
+  element.style.color = color;
+}
+
 function applySettings(settings) {
   sloganApi.setText(settings.sloganText);
   sloganApi.setVisible(settings.sloganEnabled);
+  sloganApi.setStyle({
+    fontSize: settings.sloganFontSize,
+    color: settings.sloganColor,
+  });
 
   const clockCard = document.querySelector("#clockCard");
   if (clockCard) clockCard.hidden = !settings.clockEnabled;
+
+  applyClockStyle(clockDateElement, settings.clockFontSize, settings.clockColor);
+  applyClockStyle(clockTimeElement, settings.clockFontSize, settings.clockColor);
 }
 
 onSettingsChange(applySettings);

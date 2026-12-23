@@ -10,16 +10,20 @@ use serde::{Deserialize, Serialize};
 use tauri::{
     Emitter, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogResult};
 
 const GITHUB_URL: &str = "https://github.com/zzdmdhh/WBTool";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 struct AppSettings {
     slogan_enabled: bool,
     slogan_text: String,
+    slogan_font_size: u32,
+    slogan_color: String,
     clock_enabled: bool,
+    clock_font_size: u32,
+    clock_color: String,
 }
 
 impl Default for AppSettings {
@@ -27,12 +31,16 @@ impl Default for AppSettings {
         Self {
             slogan_enabled: true,
             slogan_text: String::new(),
+            slogan_font_size: 24,
+            slogan_color: "#111827".to_string(),
             clock_enabled: true,
+            clock_font_size: 36,
+            clock_color: "#000000".to_string(),
         }
     }
 }
 
-fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+fn app_data_dir(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let legacy_config_dir = app
         .path()
         .app_config_dir()
@@ -41,16 +49,22 @@ fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     let roaming_dir = legacy_config_dir
         .parent()
         .ok_or_else(|| "无法定位 AppData 配置根目录".to_string())?;
-    let config_dir = roaming_dir.join("wbtool");
+    let data_dir = roaming_dir.join("wbtool");
 
-    fs::create_dir_all(&config_dir).map_err(|error| format!("{error} 无法创建应用配置目录"))?;
+    fs::create_dir_all(&data_dir).map_err(|error| format!("{error} 无法创建应用数据目录"))?;
+    Ok(data_dir)
+}
 
+fn settings_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let config_dir = app_data_dir(app)?;
     let settings_path = config_dir.join("settings.json");
 
     if !settings_path.exists() {
-        let legacy_settings_path = legacy_config_dir.join("settings.json");
-        if legacy_settings_path.exists() {
-            let _ = fs::copy(&legacy_settings_path, &settings_path);
+        if let Ok(legacy_config_dir) = app.path().app_config_dir() {
+            let legacy_settings_path = legacy_config_dir.join("settings.json");
+            if legacy_settings_path.exists() {
+                let _ = fs::copy(&legacy_settings_path, &settings_path);
+            }
         }
     }
 
@@ -144,6 +158,45 @@ fn save_settings(app: tauri::AppHandle, settings: AppSettings) -> Result<AppSett
     Ok(settings)
 }
 
+fn schedule_file_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    Ok(app_data_dir(app)?.join("schedule.json"))
+}
+
+fn default_schedule_data() -> serde_json::Value {
+    serde_json::json!({
+        "version": 1,
+        "courses": []
+    })
+}
+
+#[tauri::command]
+fn load_schedule_data(app: tauri::AppHandle) -> Result<serde_json::Value, String> {
+    let path = schedule_file_path(&app)?;
+
+    if !path.exists() {
+        let default_data = default_schedule_data();
+        let json = serde_json::to_string_pretty(&default_data)
+            .map_err(|error| format!("{error} 无法序列化课程表数据"))?;
+        fs::write(&path, json).map_err(|error| format!("{error} 无法写入课程表数据文件"))?;
+        return Ok(default_data);
+    }
+
+    let content =
+        fs::read_to_string(&path).map_err(|error| format!("{error} 无法读取课程表数据文件"))?;
+    let data = serde_json::from_str::<serde_json::Value>(&content)
+        .map_err(|error| format!("{error} 课程表数据格式无效"))?;
+    Ok(data)
+}
+
+#[tauri::command]
+fn save_schedule_data(app: tauri::AppHandle, data: serde_json::Value) -> Result<(), String> {
+    let path = schedule_file_path(&app)?;
+    let json = serde_json::to_string_pretty(&data)
+        .map_err(|error| format!("{error} 无法序列化课程表数据"))?;
+    fs::write(&path, json).map_err(|error| format!("{error} 无法写入课程表数据文件"))?;
+    Ok(())
+}
+
 #[tauri::command]
 fn consume_settings_intent(
     intent: State<'_, Mutex<Option<String>>>,
@@ -184,6 +237,30 @@ async fn open_child_window(
             .map_err(|error| format!("无法打开白板窗口：{error}"))?;
 
             schedule_fallback_show(window, true);
+            Ok(())
+        }
+        "schedule" => {
+            if let Some(window) = app.get_webview_window("schedule") {
+                focus_existing_window(&window);
+                return Ok(());
+            }
+
+            let window = WebviewWindowBuilder::new(
+                &app,
+                "schedule",
+                WebviewUrl::App("schedule.html".into()),
+            )
+            .title("WBTool_课程表")
+            .inner_size(1120.0, 720.0)
+            .min_inner_size(900.0, 600.0)
+            .center()
+            .resizable(true)
+            .decorations(true)
+            .visible(false)
+            .build()
+            .map_err(|error| format!("无法打开课程表窗口：{error}"))?;
+
+            schedule_fallback_show(window, false);
             Ok(())
         }
         "settings" => {
@@ -250,6 +327,102 @@ fn choose_image_save_path(
 }
 
 #[tauri::command]
+fn choose_pdf_save_path(
+    app: tauri::AppHandle,
+    default_name: String,
+) -> Result<Option<String>, String> {
+    let selected_path = app
+        .dialog()
+        .file()
+        .add_filter("PDF 文档", &["pdf"])
+        .set_file_name(default_name)
+        .blocking_save_file();
+
+    let Some(file_path) = selected_path else {
+        return Ok(None);
+    };
+
+    let mut path = file_path
+        .into_path()
+        .map_err(|error| format!("{error} 无法解析用户选择的保存路径"))?;
+
+    if path.extension().is_none() {
+        path.set_extension("pdf");
+    }
+
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn confirm_project_replace(app: tauri::AppHandle) -> String {
+    let result = app
+        .dialog()
+        .message(
+            "导入工程将替换当前全部页面。\n\n选择“是”：先保存当前白板工程，再选择要导入的文件；\n选择“否”：放弃当前未保存内容并继续导入；\n选择“取消”：中止导入。",
+        )
+        .title("导入 .wbwb 工程文件")
+        .buttons(MessageDialogButtons::YesNoCancel)
+        .blocking_show_with_result();
+
+    match result {
+        MessageDialogResult::Yes => "save".to_string(),
+        MessageDialogResult::No => "discard".to_string(),
+        _ => "cancel".to_string(),
+    }
+}
+
+#[tauri::command]
+fn choose_wbwb_save_path(
+    app: tauri::AppHandle,
+    default_name: String,
+) -> Result<Option<String>, String> {
+    let selected_path = app
+        .dialog()
+        .file()
+        .add_filter("WBTool 工程文件", &["wbwb"])
+        .set_file_name(default_name)
+        .blocking_save_file();
+
+    let Some(file_path) = selected_path else {
+        return Ok(None);
+    };
+
+    let mut path = file_path
+        .into_path()
+        .map_err(|error| format!("{error} 无法解析用户选择的保存路径"))?;
+
+    if path.extension().is_none() {
+        path.set_extension("wbwb");
+    }
+
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn choose_wbwb_open_path(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    let selected_path = app
+        .dialog()
+        .file()
+        .add_filter("WBTool 工程文件", &["wbwb"])
+        .blocking_pick_file();
+
+    let Some(file_path) = selected_path else {
+        return Ok(None);
+    };
+
+    let path = file_path
+        .into_path()
+        .map_err(|error| format!("{error} 无法解析用户选择的文件路径"))?;
+
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    fs::read_to_string(PathBuf::from(path)).map_err(|error| format!("{error} 无法读取工程文件"))
+}
+
+#[tauri::command]
 fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
     let target_path = PathBuf::from(path);
 
@@ -258,10 +431,10 @@ fn write_binary_file(path: String, bytes: Vec<u8>) -> Result<(), String> {
     }
 
     let mut file =
-        fs::File::create(&target_path).map_err(|error| format!("{error} 无法创建图片文件"))?;
+        fs::File::create(&target_path).map_err(|error| format!("{error} 无法创建文件"))?;
 
     file.write_all(&bytes)
-        .map_err(|error| format!("{error} 写入图片文件失败"))?;
+        .map_err(|error| format!("{error} 写入文件失败"))?;
 
     Ok(())
 }
@@ -350,8 +523,15 @@ pub fn run() {
             open_child_window,
             load_settings,
             save_settings,
+            load_schedule_data,
+            save_schedule_data,
             consume_settings_intent,
             choose_image_save_path,
+            choose_pdf_save_path,
+            confirm_project_replace,
+            choose_wbwb_save_path,
+            choose_wbwb_open_path,
+            read_text_file,
             write_binary_file,
             create_export_folder,
             pick_folder_dialog,

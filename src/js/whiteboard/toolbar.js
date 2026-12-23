@@ -1,5 +1,11 @@
 // 白板工具栏：绘画参数、页面导航、缩略图、菜单和图片导出交互。
 import { saveAllPagesAsImages, saveCurrentPage } from "./exporter.js";
+import { saveCurrentPageAsPdf } from "./pdf-exporter.js";
+import {
+  confirmProjectReplace,
+  openAndParseProjectFile,
+  saveProjectFile,
+} from "./project-file.js";
 import { renderThumbnails } from "./thumbnails.js";
 import { closeCurrentWindow } from "../common/exit.js";
 import {
@@ -24,10 +30,15 @@ export function initToolbar(board) {
 
   const exportCurrentButton = document.querySelector("#exportCurrentBtn");
   const exportAllButton = document.querySelector("#exportAllBtn");
+  const exportPdfButton = document.querySelector("#exportPdfBtn");
+  const importWbwbButton = document.querySelector("#importWbwbBtn");
+  const exportWbwbButton = document.querySelector("#exportWbwbBtn");
   const exportToast = document.querySelector("#exportToast");
 
   const penButton = document.querySelector("#penBtn");
   const eraserButton = document.querySelector("#eraserBtn");
+  const undoButton = document.querySelector("#undoBtn");
+  const redoButton = document.querySelector("#redoBtn");
   const penPanel = document.querySelector("#penPanel");
   const eraserPanel = document.querySelector("#eraserPanel");
 
@@ -57,6 +68,7 @@ export function initToolbar(board) {
   };
   let eraserDraftWidth = DEFAULT_ERASER_WIDTH;
   let exporting = false;
+  let projectBusy = false;
 
   board.setColor(penDraft.color);
   board.setLineWidth(penDraft.width);
@@ -120,12 +132,17 @@ export function initToolbar(board) {
     if (prevButton) prevButton.disabled = index === 0;
     if (nextButton) {
       nextButton.disabled = index === count - 1 && !board.canAddPage();
-      nextButton.title = nextButton.disabled ? "暂时只支持至多 99 个页面" : "下一页";
+      nextButton.title = nextButton.disabled ? "暂时只支持至多 128 个页面" : "下一页";
     }
 
     if (thumbnailPanel && !thumbnailPanel.hidden) {
       renderThumbnails(thumbnailGrid, board, jumpToPage);
     }
+  }
+
+  function updateHistoryButtons() {
+    if (undoButton) undoButton.disabled = !board.canUndo();
+    if (redoButton) redoButton.disabled = !board.canRedo();
   }
 
   function jumpToPage(pageIndex) {
@@ -197,6 +214,16 @@ export function initToolbar(board) {
     eraserDraftWidth = Number(event.target.value);
     board.setLineWidth(eraserDraftWidth);
     syncEraserPanel();
+  });
+
+  undoButton?.addEventListener("click", () => {
+    board.undo();
+    updateHistoryButtons();
+  });
+
+  redoButton?.addEventListener("click", () => {
+    board.redo();
+    updateHistoryButtons();
   });
 
   prevButton?.addEventListener("click", () => {
@@ -282,6 +309,108 @@ export function initToolbar(board) {
     }
   });
 
+  exportPdfButton?.addEventListener("click", async () => {
+    if (exporting) return;
+
+    closeAllPopovers();
+    exporting = true;
+    exportPdfButton.disabled = true;
+    showExportToast("正在导出 PDF", false, 0);
+
+    try {
+      await new Promise((resolve) => window.setTimeout(resolve, 30));
+      const result = await saveCurrentPageAsPdf(board);
+
+      if (result.cancelled) {
+        showExportToast("已取消保存");
+      } else {
+        showExportToast("保存成功");
+      }
+    } catch (error) {
+      console.error("导出 PDF 失败", error);
+      showExportToast("PDF 导出失败", true, 4000);
+    } finally {
+      exporting = false;
+      exportPdfButton.disabled = false;
+    }
+  });
+
+  exportWbwbButton?.addEventListener("click", async () => {
+    if (projectBusy) return;
+
+    closeAllPopovers();
+    projectBusy = true;
+    exportWbwbButton.disabled = true;
+    importWbwbButton.disabled = true;
+    showExportToast("正在保存工程文件", false, 0);
+
+    try {
+      const result = await saveProjectFile(board);
+      if (result.cancelled) {
+        showExportToast("已取消保存");
+      } else {
+        showExportToast("工程文件已保存");
+      }
+    } catch (error) {
+      console.error("导出工程文件失败", error);
+      showExportToast("工程文件导出失败", true, 4000);
+    } finally {
+      projectBusy = false;
+      exportWbwbButton.disabled = false;
+      importWbwbButton.disabled = false;
+    }
+  });
+
+  importWbwbButton?.addEventListener("click", async () => {
+    if (projectBusy) return;
+
+    closeAllPopovers();
+    projectBusy = true;
+    exportWbwbButton.disabled = true;
+    importWbwbButton.disabled = true;
+
+    try {
+      if (board.dirty) {
+        const action = await confirmProjectReplace();
+
+        if (action === "cancel") {
+          showExportToast("已取消导入");
+          return;
+        }
+
+        if (action === "save") {
+          showExportToast("正在保存当前工程文件", false, 0);
+          const saveResult = await saveProjectFile(board);
+
+          if (saveResult.cancelled) {
+            showExportToast("已取消导入");
+            return;
+          }
+        }
+      }
+
+      showExportToast("正在读取工程文件", false, 0);
+      const result = await openAndParseProjectFile();
+
+      if (result.cancelled) {
+        showExportToast("已取消导入");
+        return;
+      }
+
+      board.replacePages(result.pages);
+      updatePageIndicator();
+      updateHistoryButtons();
+      showExportToast(`已导入 ${result.pageCount} 页工程文件`);
+    } catch (error) {
+      console.error("导入工程文件失败", error);
+      showExportToast(error.message || "工程文件导入失败", true, 4000);
+    } finally {
+      projectBusy = false;
+      exportWbwbButton.disabled = false;
+      importWbwbButton.disabled = false;
+    }
+  });
+
   settingsEntryButton?.addEventListener("click", () => {
     closeAllPopovers();
     openChildWindow("settings", "whiteboard").catch((error) => {
@@ -296,11 +425,15 @@ export function initToolbar(board) {
   bindPopoverDismiss();
   initSlideToClear();
 
-  board.onChange = updatePageIndicator;
+  board.onChange = () => {
+    updatePageIndicator();
+    updateHistoryButtons();
+  };
   syncToolButtons();
   syncPenPanel();
   syncEraserPanel();
   updatePageIndicator();
+  updateHistoryButtons();
 
   function initSlideToClear() {
     if (!slideClear || !slideClearThumb || !slideClearFill) return;

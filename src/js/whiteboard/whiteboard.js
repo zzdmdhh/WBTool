@@ -1,6 +1,6 @@
 // 白板画布核心：笔画绘制、橡皮擦合成、分页数据和缩略图/导出渲染。
 const ERASER_WIDTH_RATIO = 2.4;
-export const MAX_PAGE_COUNT = 99;
+export const MAX_PAGE_COUNT = 128;
 const DEFAULT_PEN_COLOR = "#000000";
 const DEFAULT_PEN_WIDTH = 4;
 const DEFAULT_ERASER_WIDTH = 20;
@@ -29,7 +29,9 @@ export class Whiteboard {
 
     // 每一页只保存原始笔画序列，橡皮擦也是带 tool 标记的笔画，不保存画布快照。
     this.pages = [[]];
+    this.redoStacks = [[]];
     this.pageIndex = 0;
+    this.dirty = false;
 
     this.tool = "pen";
     this.color = DEFAULT_PEN_COLOR;
@@ -82,6 +84,52 @@ export class Whiteboard {
     return DEFAULT_BOARD_BACKGROUND;
   }
 
+  getExportSize() {
+    return {
+      width: this.cssWidth || this.canvas.clientWidth || 1,
+      height: this.cssHeight || this.canvas.clientHeight || 1,
+    };
+  }
+
+  getPageStrokes(pageIndex) {
+    return this.pages[pageIndex] || [];
+  }
+
+  getSerializablePages() {
+    return this.pages.map((strokes) =>
+      strokes.map((stroke) => ({
+        tool: stroke.tool,
+        color: stroke.color,
+        width: stroke.width,
+        points: stroke.points.map((point) => ({ x: point.x, y: point.y })),
+      }))
+    );
+  }
+
+  replacePages(pages) {
+    this.discardActiveStroke();
+    this.pages = pages;
+    this.redoStacks = pages.map(() => []);
+    this.pageIndex = 0;
+    this.dirty = false;
+    this.redraw();
+    this.emitChange();
+  }
+
+  markProjectSaved() {
+    this.dirty = false;
+  }
+
+  markDirty() {
+    this.dirty = true;
+  }
+
+  getExportScale() {
+    // 屏幕渲染限制最高 DPR，避免交互时显存占用过高；离屏导出单独提高分辨率。
+    const screenDpr = window.devicePixelRatio || 1;
+    return Math.min(Math.max(screenDpr, 2), 4);
+  }
+
   setTool(tool) {
     if (tool !== "pen" && tool !== "eraser") return;
     this.tool = tool;
@@ -104,8 +152,44 @@ export class Whiteboard {
   clearCurrentPage() {
     this.discardActiveStroke();
     this.pages[this.pageIndex] = [];
+    this.redoStacks[this.pageIndex] = [];
+    this.markDirty();
     this.redraw();
     this.emitChange();
+  }
+
+  canUndo() {
+    return (this.pages[this.pageIndex] || []).length > 0;
+  }
+
+  canRedo() {
+    return (this.redoStacks[this.pageIndex] || []).length > 0;
+  }
+
+  undo() {
+    const strokes = this.pages[this.pageIndex];
+    if (!strokes || strokes.length === 0) return false;
+
+    this.discardActiveStroke();
+    const stroke = strokes.pop();
+    this.redoStacks[this.pageIndex].push(stroke);
+    this.markDirty();
+    this.redraw();
+    this.emitChange();
+    return true;
+  }
+
+  redo() {
+    const redoStack = this.redoStacks[this.pageIndex];
+    if (!redoStack || redoStack.length === 0) return false;
+
+    this.discardActiveStroke();
+    const stroke = redoStack.pop();
+    this.pages[this.pageIndex].push(stroke);
+    this.markDirty();
+    this.redraw();
+    this.emitChange();
+    return true;
   }
 
   previousPage() {
@@ -134,7 +218,9 @@ export class Whiteboard {
       }
 
       this.pages.push([]);
+      this.redoStacks.push([]);
       this.pageIndex = this.pageCount - 1;
+      this.markDirty();
     }
 
     this.redraw();
@@ -224,9 +310,13 @@ export class Whiteboard {
     targetCtx.restore();
   }
 
-  renderPageToCanvas(pageIndex) {
-    const width = this.canvas.width;
-    const height = this.canvas.height;
+  renderPageToCanvas(pageIndex, exportScale = this.getExportScale()) {
+    const { width: cssWidth, height: cssHeight } = this.getExportSize();
+    const scale = Number.isFinite(exportScale) && exportScale > 0
+      ? exportScale
+      : this.getExportScale();
+    const width = Math.round(cssWidth * scale);
+    const height = Math.round(cssHeight * scale);
 
     // 笔画层保持透明，橡皮擦只擦除笔画像素；最后整体合成当前画布底色，
     // 因此导出的 JPG/PNG 不依赖透明通道，也不会产生白色覆盖擦痕。
@@ -235,7 +325,7 @@ export class Whiteboard {
     strokeLayer.height = height;
 
     const layerCtx = strokeLayer.getContext("2d");
-    layerCtx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    layerCtx.setTransform(scale, 0, 0, scale, 0, 0);
 
     for (const stroke of this.pages[pageIndex] || []) {
       this.drawStroke(stroke, layerCtx);
@@ -412,6 +502,8 @@ export class Whiteboard {
     }
 
     this.pages[this.pageIndex].push(this.activeStroke);
+    this.redoStacks[this.pageIndex].length = 0;
+    this.markDirty();
     this.releasePointer(event.pointerId);
     this.resetPointerState();
     this.emitChange();

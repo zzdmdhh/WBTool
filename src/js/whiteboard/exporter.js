@@ -17,7 +17,7 @@ function timestamp() {
   ].join("-");
 }
 
-function exportBaseName() {
+export function exportBaseName() {
   return `${EXPORT_NAME_PREFIX}_${timestamp()}`;
 }
 

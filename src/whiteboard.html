@@ -67,7 +67,7 @@
             </div>
           </div>
 
-          <button class="menu-item is-reserved" type="button" disabled>
+          <button id="exportPdfBtn" class="menu-item" type="button">
             <svg viewBox="0 0 24 24">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
               <path d="M14 2v6h6"></path>
@@ -75,14 +75,24 @@
             <span>保存为.pdf 文件</span>
           </button>
 
-          <button class="menu-item is-reserved" type="button" disabled>
+          <div class="menu-divider"></div>
+
+          <button id="importWbwbBtn" class="menu-item" type="button">
             <svg viewBox="0 0 24 24">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"></path>
-              <path d="M14 2v6h6"></path>
-              <path d="M9 13h6"></path>
-              <path d="M9 17h4"></path>
+              <path d="M12 3v12"></path>
+              <path d="m7 10 5 5 5-5"></path>
+              <path d="M5 21h14"></path>
             </svg>
-            <span>保存为.wbwb 文件</span>
+            <span>导入 .wbwb 工程文件</span>
+          </button>
+
+          <button id="exportWbwbBtn" class="menu-item" type="button">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 15V3"></path>
+              <path d="m7 8 5-5 5 5"></path>
+              <path d="M5 21h14"></path>
+            </svg>
+            <span>导出 .wbwb 工程文件</span>
           </button>
 
           <div class="menu-divider"></div>
@@ -248,6 +258,49 @@
             </div>
           </div>
         </div>
+
+        <div class="tool-group history-group">
+          <button
+            id="futureToolPlaceholderBtn"
+            class="tool-button"
+            type="button"
+            disabled
+            title="占位"
+          >
+            <svg viewBox="0 0 24 24">
+              <rect x="4" y="4" width="16" height="16" rx="3" stroke-dasharray="4 3"></rect>
+            </svg>
+            <span class="button-label">占位</span>
+          </button>
+
+          <button
+            id="undoBtn"
+            class="tool-button"
+            type="button"
+            title="撤销"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M9 14 4 9l5-5"></path>
+              <path d="M4 9h10a6 6 0 0 1 0 12h-3"></path>
+            </svg>
+            <span class="button-label">撤销</span>
+          </button>
+
+          <button
+            id="redoBtn"
+            class="tool-button"
+            type="button"
+            title="重做"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="m15 14 5-5-5-5"></path>
+              <path d="M20 9H10a6 6 0 0 0 0 12h3"></path>
+            </svg>
+            <span class="button-label">重做</span>
+          </button>
+        </div>
       </div>
 
       <div class="floating-dock page-dock">
@@ -297,6 +350,7 @@
       <div id="exportToast" class="export-toast" hidden></div>
     </div>
 
+    <script src="./vendor/jspdf.umd.min.js"></script>
     <script type="module" src="./js/whiteboard/whiteboard-page.js"></script>
   </body>
 </html>

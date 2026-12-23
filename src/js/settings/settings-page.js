@@ -11,13 +11,21 @@ const aboutPanels = document.querySelectorAll(".about-content");
 const githubButton = document.querySelector("#githubLinkBtn");
 const sloganEnabled = document.querySelector("#sloganEnabled");
 const sloganTextRow = document.querySelector("#sloganTextRow");
+const sloganStyleRow = document.querySelector("#sloganStyleRow");
 const sloganTextInput = document.querySelector("#sloganText");
+const sloganFontSizeInput = document.querySelector("#sloganFontSize");
+const sloganFontSizeValue = document.querySelector("#sloganFontSizeValue");
+const sloganColorInput = document.querySelector("#sloganColor");
 const clockEnabled = document.querySelector("#clockEnabled");
+const clockStyleRow = document.querySelector("#clockStyleRow");
+const clockFontSizeInput = document.querySelector("#clockFontSize");
+const clockFontSizeValue = document.querySelector("#clockFontSizeValue");
+const clockColorInput = document.querySelector("#clockColor");
 const saveState = document.querySelector("#saveState");
 const DEFAULT_PANEL = "panel-general";
 
 let saveStateTimer = null;
-let sloganTextTimer = null;
+let settingsSaveTimer = null;
 
 function activateTab(targetId) {
   tabs.forEach((tab) => {
@@ -72,26 +80,50 @@ function showSavedState(text = "保存成功") {
   }, 1800);
 }
 
-function updateSloganInputVisibility() {
-  if (sloganTextRow) {
-    sloganTextRow.hidden = !sloganEnabled.checked;
+function updateControlStates() {
+  const sloganEnabledValue = sloganEnabled.checked;
+  const clockEnabledValue = clockEnabled.checked;
+
+  if (sloganTextRow) sloganTextRow.hidden = !sloganEnabledValue;
+  if (sloganStyleRow) sloganStyleRow.hidden = !sloganEnabledValue;
+
+  if (clockStyleRow) {
+    clockStyleRow.classList.toggle("is-disabled", !clockEnabledValue);
+    clockFontSizeInput.disabled = !clockEnabledValue;
+    clockColorInput.disabled = !clockEnabledValue;
   }
 }
 
 function fillForm(settings) {
   sloganEnabled.checked = settings.sloganEnabled;
   sloganTextInput.value = settings.sloganText;
+  sloganFontSizeInput.value = String(settings.sloganFontSize);
+  sloganFontSizeValue.textContent = String(settings.sloganFontSize);
+  sloganColorInput.value = settings.sloganColor;
+
   clockEnabled.checked = settings.clockEnabled;
-  updateSloganInputVisibility();
+  clockFontSizeInput.value = String(settings.clockFontSize);
+  clockFontSizeValue.textContent = String(settings.clockFontSize);
+  clockColorInput.value = settings.clockColor;
+
+  updateControlStates();
+}
+
+function collectSettings() {
+  return {
+    sloganEnabled: sloganEnabled.checked,
+    sloganText: sloganTextInput.value,
+    sloganFontSize: Number(sloganFontSizeInput.value),
+    sloganColor: sloganColorInput.value,
+    clockEnabled: clockEnabled.checked,
+    clockFontSize: Number(clockFontSizeInput.value),
+    clockColor: clockColorInput.value,
+  };
 }
 
 async function persistSettings() {
   try {
-    const saved = await saveSettings({
-      sloganEnabled: sloganEnabled.checked,
-      sloganText: sloganTextInput.value,
-      clockEnabled: clockEnabled.checked,
-    });
+    const saved = await saveSettings(collectSettings());
     fillForm(saved);
     showSavedState();
   } catch (error) {
@@ -100,11 +132,11 @@ async function persistSettings() {
   }
 }
 
-function scheduleSloganTextSave() {
-  window.clearTimeout(sloganTextTimer);
-  sloganTextTimer = window.setTimeout(() => {
+function scheduleSettingsSave() {
+  window.clearTimeout(settingsSaveTimer);
+  settingsSaveTimer = window.setTimeout(() => {
     void persistSettings();
-  }, 450);
+  }, 300);
 }
 
 tabs.forEach((tab) => {
@@ -116,17 +148,36 @@ aboutTabs.forEach((tab) => {
 });
 
 sloganEnabled.addEventListener("change", () => {
-  updateSloganInputVisibility();
+  updateControlStates();
   void persistSettings();
 });
 
-clockEnabled.addEventListener("change", () => void persistSettings());
+clockEnabled.addEventListener("change", () => {
+  updateControlStates();
+  void persistSettings();
+});
 
-sloganTextInput.addEventListener("input", scheduleSloganTextSave);
+sloganTextInput.addEventListener("input", scheduleSettingsSave);
 sloganTextInput.addEventListener("change", () => {
-  window.clearTimeout(sloganTextTimer);
+  window.clearTimeout(settingsSaveTimer);
   void persistSettings();
 });
+
+sloganFontSizeInput.addEventListener("input", () => {
+  sloganFontSizeValue.textContent = sloganFontSizeInput.value;
+  scheduleSettingsSave();
+});
+sloganFontSizeInput.addEventListener("change", () => void persistSettings());
+sloganColorInput.addEventListener("input", scheduleSettingsSave);
+sloganColorInput.addEventListener("change", () => void persistSettings());
+
+clockFontSizeInput.addEventListener("input", () => {
+  clockFontSizeValue.textContent = clockFontSizeInput.value;
+  scheduleSettingsSave();
+});
+clockFontSizeInput.addEventListener("change", () => void persistSettings());
+clockColorInput.addEventListener("input", scheduleSettingsSave);
+clockColorInput.addEventListener("change", () => void persistSettings());
 
 githubButton?.addEventListener("click", () => {
   invoke("open_external_link", {

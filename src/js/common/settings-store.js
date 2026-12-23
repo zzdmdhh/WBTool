@@ -4,8 +4,24 @@ import { invoke, listenTauriEvent } from "./tauri-api.js";
 export const DEFAULT_SETTINGS = Object.freeze({
   sloganEnabled: true,
   sloganText: "",
+  sloganFontSize: 24,
+  sloganColor: "#111827",
   clockEnabled: true,
+  clockFontSize: 36,
+  clockColor: "#000000",
 });
+
+function normalizeFontSize(value, fallback) {
+  const fontSize = Number(value);
+  if (!Number.isFinite(fontSize)) return fallback;
+  return Math.min(72, Math.max(12, Math.round(fontSize)));
+}
+
+function normalizeColor(value, fallback) {
+  return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
+    ? value.toLowerCase()
+    : fallback;
+}
 
 const STORAGE_KEY = "wbtool.settings";
 let cachedSettings = { ...DEFAULT_SETTINGS };
@@ -19,6 +35,22 @@ function normalizeSettings(value = {}) {
   merged.clockEnabled = Boolean(merged.clockEnabled);
   merged.sloganText =
     typeof merged.sloganText === "string" ? merged.sloganText.trim() : "";
+  merged.sloganFontSize = normalizeFontSize(
+    merged.sloganFontSize,
+    DEFAULT_SETTINGS.sloganFontSize
+  );
+  merged.sloganColor = normalizeColor(
+    merged.sloganColor,
+    DEFAULT_SETTINGS.sloganColor
+  );
+  merged.clockFontSize = normalizeFontSize(
+    merged.clockFontSize,
+    DEFAULT_SETTINGS.clockFontSize
+  );
+  merged.clockColor = normalizeColor(
+    merged.clockColor,
+    DEFAULT_SETTINGS.clockColor
+  );
 
   return merged;
 }

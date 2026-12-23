@@ -1,14 +1,21 @@
-// 主调度窗口：绑定各模块入口和程序退出操作。
+// 主调度窗口：绑定白板、课程表、设置和关于入口。
 import { notifyPageReady } from "../common/page-ready.js";
-import { exitApplication, openChildWindow } from "../common/tauri-api.js";
+import { openChildWindow } from "../common/tauri-api.js";
 
 const whiteboardButton = document.querySelector("#openWhiteboardBtn");
+const scheduleButton = document.querySelector("#openScheduleBtn");
 const settingsButton = document.querySelector("#openSettingsBtn");
-const exitButton = document.querySelector("#exitProgramBtn");
+const aboutButton = document.querySelector("#openAboutBtn");
 
 whiteboardButton?.addEventListener("click", () => {
   openChildWindow("whiteboard").catch((error) => {
     console.error("打开白板失败", error);
+  });
+});
+
+scheduleButton?.addEventListener("click", () => {
+  openChildWindow("schedule").catch((error) => {
+    console.error("打开课程表失败", error);
   });
 });
 
@@ -18,8 +25,10 @@ settingsButton?.addEventListener("click", () => {
   });
 });
 
-exitButton?.addEventListener("click", () => {
-  void exitApplication();
+aboutButton?.addEventListener("click", () => {
+  openChildWindow("settings", "about").catch((error) => {
+    console.error("打开关于页面失败", error);
+  });
 });
 
 notifyPageReady();

@@ -9,44 +9,31 @@
   </head>
 
   <body>
-    <!-- 主调度窗口：提供各功能模块入口。 -->
     <main class="home-page">
-      <section class="home-card">
+      <header class="home-brand">
         <img class="home-logo" src="./icons/logo_no_text.ico" alt="Logo" />
         <h1 class="home-title">WBTool</h1>
         <p class="home-subtitle">智慧大屏辅助教学、智慧大屏辅助管理软件</p>
+      </header>
 
-        <div class="home-actions">
-          <button id="openWhiteboardBtn" class="home-button primary" type="button">
-            打开白板
-          </button>
+      <div class="home-spacer"></div>
 
-          <span class="tooltip-wrapper" data-tooltip="正在开发中">
-            <button
-              id="openScheduleBtn"
-              class="home-button primary"
-              type="button"
-              disabled
-            >
-              打开课程表
-            </button>
-          </span>
+      <nav class="home-actions">
+        <button id="openWhiteboardBtn" class="home-button" type="button">
+          打开白板
+        </button>
+        <button id="openScheduleBtn" class="home-button" type="button">
+          打开课程表
+        </button>
+        <button id="openSettingsBtn" class="home-button" type="button">
+          设置
+        </button>
+        <button id="openAboutBtn" class="home-button" type="button">
+          关于
+        </button>
+      </nav>
 
-          <button id="openSettingsBtn" class="home-button primary" type="button">
-            <svg class="button-icon" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="3"></circle>
-              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-            </svg>
-            <span>设置与关于</span>
-          </button>
-
-          <button id="exitProgramBtn" class="home-button danger" type="button">
-            退出程序
-          </button>
-        </div>
-      </section>
-
-      <div class="home-version">Alpha 0.1.1</div>
+      <div class="home-version">Alpha 0.1.2</div>
     </main>
 
     <script type="module" src="./js/home/home-page.js"></script>
