@@ -24,21 +24,25 @@
 ## Introduction
 
 WBTool is an auxiliary teaching and management tool for classroom smart displays.
-The project is developed with Tauri 2 and vanilla HTML/CSS/JavaScript. The current version is a test release containing only the temporary main control interface, whiteboard module, and settings panel. More features will be added through continued iteration.
+The project is developed with Tauri 2 and vanilla HTML/CSS/JavaScript. The current version is Alpha 0.2.0 and includes an adaptive main interface, a whiteboard module, an attached schedule bar, and a Settings & About window. More features will be added through continued iteration.
 
 ## Feature Overview
 
-### Temporary Main Interface
+### Main Interface
 
-Serves as the program entry point and provides the ability to launch each module and exit the program.
+The main interface is the control center of the application. It provides entries to the whiteboard, schedule, and Settings & About, as well as an action to exit the program. It uses an adaptive card layout and allows the desktop-icon, smart-information, and USB-drive areas to be shown or hidden independently. The smart-information area is currently a placeholder for future development, while the USB-drive area detects removable disks through system APIs.
 
 ### Whiteboard Module
 
-Serves as the program entry point and provides the ability to launch each module and exit the program.
+The whiteboard module supports free drawing, stroke-level undo and redo, multi-page management, slogan and clock display, image and vector PDF export, and `.wbwb` project import and export.
+
+### Schedule Module
+
+The schedule currently uses a borderless top-attached bar as its prototype window, and its course data is stored in a local JSON file.
 
 ### Settings & About Module
 
-Customize whiteboard-related options and view project information.
+The settings window is organized into General Settings, Main Interface Settings, Whiteboard Settings, Schedule Settings, and Annotation Module Settings. Main Interface Settings control desktop icons, smart-information notifications, and USB detection. The Annotation module and About page currently remain as "under development" placeholders.
 
 ## Directory Structure
 
@@ -46,10 +50,8 @@ Customize whiteboard-related options and view project information.
 WBTool/
 ├─ .github/
 │  └─ workflows/
-│     ├─ pages.yml                     # GitHub Pages documentation site deployment workflow
-│     └─ release.yml                   # Windows x64 MSI and portable release workflow
-├─ .vscode/
-│  └─ extensions.json                  # Recommended VS Code extensions
+│     ├─ build_windows_release.yml     # Windows x64 NSIS installer and portable release workflow
+│     └─ deploy_github_pages.yml       # GitHub Pages documentation deployment workflow
 ├─ docs/                               # Static GitHub Pages documentation site
 │  ├─ assets/
 │  │  └─ logo.ico                      # Documentation site icon
@@ -67,31 +69,41 @@ WBTool/
 │  │  │  ├─ settings-store.js          # Settings normalization, caching, persistence, and change subscriptions
 │  │  │  └─ tauri-api.js               # Tauri IPC, window, and event API wrappers
 │  │  ├─ home/
-│  │  │  └─ home-page.js               # Main window entry event bindings
+│  │  │  └─ home-page.js               # Main interface entry, adaptive areas, and USB detection
+│  │  ├─ schedule/
+│  │  │  ├─ schedule-page.js           # Schedule attached-bar window entry
+│  │  │  └─ schedule-store.js          # Schedule JSON data read/write operations
 │  │  ├─ settings/
-│  │  │  └─ settings-page.js           # Settings navigation, form saving, About page, and external-link interactions
+│  │  │  └─ settings-page.js           # Settings navigation, main switches, and whiteboard form persistence
 │  │  └─ whiteboard/
 │  │     ├─ clock.js                   # Local date and real-time clock
-│  │     ├─ exporter.js                # Current-page PNG/JPG and multi-page PNG folder export
+│  │     ├─ exporter.js                # High-resolution image and multi-page image export
+│  │     ├─ pdf-exporter.js            # Vector PDF drawing-command export
+│  │     ├─ project-file.js            # .wbwb parsing, serialization, and import replacement
 │  │     ├─ slogan.js                  # Slogan display and visibility control
 │  │     ├─ thumbnails.js              # Page thumbnail grid rendering
 │  │     ├─ toolbar.js                 # Toolbar, menus, pagination, and export interactions
 │  │     ├─ whiteboard-page.js         # Whiteboard window entry and module composition
-│  │     └─ whiteboard.js              # Core stroke data, eraser, pagination, and canvas composition logic
+│  │     └─ whiteboard.js              # Stroke data, undo/redo, eraser, pagination, and canvas composition core
 │  ├─ styles/                          # Styles for each window
 │  │  ├─ base.css                      # Shared variables, style reset, and base element rules
-│  │  ├─ home.css                      # Main control window styles
+│  │  ├─ home.css                      # Adaptive card-based main interface styles
+│  │  ├─ schedule.css                  # Top-attached schedule bar styles
 │  │  ├─ settings.css                  # Settings and About window styles
 │  │  └─ whiteboard.css                # Whiteboard canvas, controls, panels, and menu styles
-│  ├─ index.html                       # Main control window page
+│  ├─ vendor/
+│  │  └─ jspdf.umd.min.js              # Local jsPDF dependency; no CDN is used
+│  ├─ index.html                       # Main interface page
+│  ├─ schedule.html                    # Attached schedule bar page
 │  ├─ settings.html                    # Settings and About window page
 │  └─ whiteboard.html                  # Whiteboard window page
 ├─ src-tauri/                          # Tauri / Rust desktop directory
 │  ├─ capabilities/
 │  │  └─ default.json                  # Tauri window permission configuration
 │  ├─ src/
-│  │  ├─ lib.rs                        # Window lifecycle, IPC commands, configuration, and file export
+│  │  ├─ lib.rs                        # Multi-window management, system APIs, IPC commands, configuration, and file export
 │  │  └─ main.rs                       # Windows executable entry point
+│  ├─ windows/                         # Additional Windows installer license and readme files
 │  ├─ .gitignore                       # Rust/Tauri build artifact ignore rules
 │  ├─ build.rs                         # Tauri build script
 │  ├─ Cargo.lock                       # Locked Rust dependency versions
@@ -108,11 +120,14 @@ WBTool/
 
 ## Configuration File Location
 
-The JSON configuration file of this project is saved in the following directory:
+The local JSON data files of this project are saved in the following directory:
 
 ```text
 %APPDATA%\wbtool\settings.json
+%APPDATA%\wbtool\schedule.json
 ```
+
+`settings.json` stores settings for the main interface, whiteboard, and other modules, while `schedule.json` stores schedule data.
 
 ## License
 

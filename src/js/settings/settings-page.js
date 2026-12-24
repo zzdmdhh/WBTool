@@ -1,14 +1,16 @@
-// 设置窗口：标签切换、配置编辑、关于子页导航和外部链接打开。
+// 设置窗口：标签切换、主界面开关、白板表单保存和设置导航事件。
 import { notifyPageReady } from "../common/page-ready.js";
 import { invoke, listenTauriEvent } from "../common/tauri-api.js";
 import { loadSettings, saveSettings } from "../common/settings-store.js";
 
 const tabs = document.querySelectorAll(".settings-tab");
 const panels = document.querySelectorAll(".settings-panel");
-const aboutTabs = document.querySelectorAll(".about-tab");
-const aboutPanels = document.querySelectorAll(".about-content");
 
-const githubButton = document.querySelector("#githubLinkBtn");
+const homeSaveState = document.querySelector("#homeSaveState");
+const desktopIconsEnabled = document.querySelector("#desktopIconsEnabled");
+const smartInfoEnabled = document.querySelector("#smartInfoEnabled");
+const usbDetectionEnabled = document.querySelector("#usbDetectionEnabled");
+
 const sloganEnabled = document.querySelector("#sloganEnabled");
 const sloganTextRow = document.querySelector("#sloganTextRow");
 const sloganStyleRow = document.querySelector("#sloganStyleRow");
@@ -21,11 +23,13 @@ const clockStyleRow = document.querySelector("#clockStyleRow");
 const clockFontSizeInput = document.querySelector("#clockFontSize");
 const clockFontSizeValue = document.querySelector("#clockFontSizeValue");
 const clockColorInput = document.querySelector("#clockColor");
-const saveState = document.querySelector("#saveState");
+const whiteboardSaveState = document.querySelector("#saveState");
 const DEFAULT_PANEL = "panel-general";
 
-let saveStateTimer = null;
-let settingsSaveTimer = null;
+let whiteboardSaveTimer = null;
+let homeSaveTimer = null;
+let homeStateTimer = null;
+let whiteboardStateTimer = null;
 
 function activateTab(targetId) {
   tabs.forEach((tab) => {
@@ -40,47 +44,28 @@ function activateTab(targetId) {
   });
 }
 
-function activateAboutSection(sectionId = "about-wb") {
-  const validId = document.getElementById(sectionId) ? sectionId : "about-wb";
-
-  aboutTabs.forEach((tab) => {
-    const active = tab.dataset.aboutTarget === validId;
-    tab.classList.toggle("is-active", active);
-  });
-
-  aboutPanels.forEach((panel) => {
-    const active = panel.id === validId;
-    panel.classList.toggle("is-active", active);
-    panel.hidden = !active;
-  });
-}
-
 function navigate(target) {
   if (!target) return;
 
-  const [tabName, section] = String(target).split(":");
+  const tabName = String(target).split(":")[0];
   const tabId = `panel-${tabName}`;
 
   if (document.getElementById(tabId)) {
     activateTab(tabId);
   }
-
-  if (tabName === "about") {
-    activateAboutSection(section ? `about-${section}` : "about-wb");
-  }
 }
 
-function showSavedState(text = "保存成功") {
-  if (!saveState) return;
+function showSaveState(element, text = "保存成功", timerHolder = { id: null }) {
+  if (!element) return;
 
-  saveState.textContent = text;
-  window.clearTimeout(saveStateTimer);
-  saveStateTimer = window.setTimeout(() => {
-    saveState.textContent = "";
+  element.textContent = text;
+  window.clearTimeout(timerHolder.id);
+  timerHolder.id = window.setTimeout(() => {
+    element.textContent = "";
   }, 1800);
 }
 
-function updateControlStates() {
+function updateWhiteboardControlStates() {
   const sloganEnabledValue = sloganEnabled.checked;
   const clockEnabledValue = clockEnabled.checked;
 
@@ -95,6 +80,10 @@ function updateControlStates() {
 }
 
 function fillForm(settings) {
+  desktopIconsEnabled.checked = settings.desktopIconsEnabled;
+  smartInfoEnabled.checked = settings.smartInfoEnabled;
+  usbDetectionEnabled.checked = settings.usbDetectionEnabled;
+
   sloganEnabled.checked = settings.sloganEnabled;
   sloganTextInput.value = settings.sloganText;
   sloganFontSizeInput.value = String(settings.sloganFontSize);
@@ -106,10 +95,18 @@ function fillForm(settings) {
   clockFontSizeValue.textContent = String(settings.clockFontSize);
   clockColorInput.value = settings.clockColor;
 
-  updateControlStates();
+  updateWhiteboardControlStates();
 }
 
-function collectSettings() {
+function collectHomeSettings() {
+  return {
+    desktopIconsEnabled: desktopIconsEnabled.checked,
+    smartInfoEnabled: smartInfoEnabled.checked,
+    usbDetectionEnabled: usbDetectionEnabled.checked,
+  };
+}
+
+function collectWhiteboardSettings() {
   return {
     sloganEnabled: sloganEnabled.checked,
     sloganText: sloganTextInput.value,
@@ -121,21 +118,46 @@ function collectSettings() {
   };
 }
 
-async function persistSettings() {
+async function persistHomeSettings() {
   try {
-    const saved = await saveSettings(collectSettings());
+    const saved = await saveSettings(collectHomeSettings());
     fillForm(saved);
-    showSavedState();
+    showSaveState(homeSaveState, "保存成功", {
+      set id(value) {
+        homeStateTimer = value;
+      },
+      get id() {
+        return homeStateTimer;
+      },
+    });
   } catch (error) {
-    console.error("保存设置失败", error);
-    if (saveState) saveState.textContent = "保存失败";
+    console.error("保存主界面设置失败", error);
+    if (homeSaveState) homeSaveState.textContent = "保存失败";
   }
 }
 
-function scheduleSettingsSave() {
-  window.clearTimeout(settingsSaveTimer);
-  settingsSaveTimer = window.setTimeout(() => {
-    void persistSettings();
+async function persistWhiteboardSettings() {
+  try {
+    const saved = await saveSettings(collectWhiteboardSettings());
+    fillForm(saved);
+    showSaveState(whiteboardSaveState, "保存成功", {
+      set id(value) {
+        whiteboardStateTimer = value;
+      },
+      get id() {
+        return whiteboardStateTimer;
+      },
+    });
+  } catch (error) {
+    console.error("保存白板设置失败", error);
+    if (whiteboardSaveState) whiteboardSaveState.textContent = "保存失败";
+  }
+}
+
+function scheduleWhiteboardSave() {
+  window.clearTimeout(whiteboardSaveTimer);
+  whiteboardSaveTimer = window.setTimeout(() => {
+    void persistWhiteboardSettings();
   }, 300);
 }
 
@@ -143,49 +165,41 @@ tabs.forEach((tab) => {
   tab.addEventListener("click", () => activateTab(tab.dataset.target));
 });
 
-aboutTabs.forEach((tab) => {
-  tab.addEventListener("click", () => activateAboutSection(tab.dataset.aboutTarget));
+[desktopIconsEnabled, smartInfoEnabled, usbDetectionEnabled].forEach((input) => {
+  input.addEventListener("change", () => void persistHomeSettings());
 });
 
 sloganEnabled.addEventListener("change", () => {
-  updateControlStates();
-  void persistSettings();
+  updateWhiteboardControlStates();
+  void persistWhiteboardSettings();
 });
 
 clockEnabled.addEventListener("change", () => {
-  updateControlStates();
-  void persistSettings();
+  updateWhiteboardControlStates();
+  void persistWhiteboardSettings();
 });
 
-sloganTextInput.addEventListener("input", scheduleSettingsSave);
+sloganTextInput.addEventListener("input", scheduleWhiteboardSave);
 sloganTextInput.addEventListener("change", () => {
-  window.clearTimeout(settingsSaveTimer);
-  void persistSettings();
+  window.clearTimeout(whiteboardSaveTimer);
+  void persistWhiteboardSettings();
 });
 
 sloganFontSizeInput.addEventListener("input", () => {
   sloganFontSizeValue.textContent = sloganFontSizeInput.value;
-  scheduleSettingsSave();
+  scheduleWhiteboardSave();
 });
-sloganFontSizeInput.addEventListener("change", () => void persistSettings());
-sloganColorInput.addEventListener("input", scheduleSettingsSave);
-sloganColorInput.addEventListener("change", () => void persistSettings());
+sloganFontSizeInput.addEventListener("change", () => void persistWhiteboardSettings());
+sloganColorInput.addEventListener("input", scheduleWhiteboardSave);
+sloganColorInput.addEventListener("change", () => void persistWhiteboardSettings());
 
 clockFontSizeInput.addEventListener("input", () => {
   clockFontSizeValue.textContent = clockFontSizeInput.value;
-  scheduleSettingsSave();
+  scheduleWhiteboardSave();
 });
-clockFontSizeInput.addEventListener("change", () => void persistSettings());
-clockColorInput.addEventListener("input", scheduleSettingsSave);
-clockColorInput.addEventListener("change", () => void persistSettings());
-
-githubButton?.addEventListener("click", () => {
-  invoke("open_external_link", {
-    url: "https://github.com/zzdmdhh/WBTool",
-  }).catch((error) => {
-    console.error("打开 GitHub 失败", error);
-  });
-});
+clockFontSizeInput.addEventListener("change", () => void persistWhiteboardSettings());
+clockColorInput.addEventListener("input", scheduleWhiteboardSave);
+clockColorInput.addEventListener("change", () => void persistWhiteboardSettings());
 
 listenTauriEvent("settings:navigate", (target) => navigate(target));
 

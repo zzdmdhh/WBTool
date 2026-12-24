@@ -25,21 +25,25 @@
 ## 简介
 
 WBTool 是面向教室智慧大屏的辅助教学管理工具。
-项目基于 Tauri 2 + 原生 HTML / CSS / JavaScript 开发,当前版本为测试版本，仅包含临时调度主界面、白板模块与设置面板，后续将持续迭更多功能。
+项目基于 Tauri 2 + 原生 HTML / CSS / JavaScript 开发，当前版本为 Alpha 0.2.0，包含自适应主界面、白板模块、课程表吸附横条以及设置与关于窗口，后续将持续迭代更多功能。
 
 ## 功能概览
 
-### 临时主界面
+### 主界面
 
-作为程序入口，提供各模块启动、程序退出能力
+主界面是程序的调度中心，提供白板、课程表、设置与关于入口以及退出程序能力。界面采用卡片自适应布局，可分别控制桌面图标、智慧信息和 U 盘提示区域的显示状态；智慧信息区域当前为开发中占位，U 盘提示区域通过系统接口检测可移动磁盘。
 
 ### 白板模块
 
-支持自由绘制、多页管理、时间与标语展示、图片导出
+白板模块支持自由绘制、按单条笔画撤销与重做、多页管理、标语与时间展示、图片和矢量 PDF 导出，以及 `.wbwb` 工程文件导入导出。
+
+### 课程表模块
+
+课程表当前以无边框顶部吸附横条作为原型窗口，课程数据通过本地 JSON 文件保存。
 
 ### 设置与关于模块
 
-自定义白板相关选项，查看项目信息
+设置窗口按通用设置、主界面设置、白板设置、课程表设置和批注模块设置组织。主界面设置可控制桌面图标、智慧信息通知和 U 盘识别检测；批注模块与关于页面当前仅保留“正在开发中”占位。
 
 ## 目录结构
 
@@ -47,10 +51,8 @@ WBTool 是面向教室智慧大屏的辅助教学管理工具。
 WBTool/
 ├─ .github/
 │  └─ workflows/
-│     ├─ pages.yml                     # GitHub Pages 文档站部署工作流
-│     └─ release.yml                   # Windows x64 MSI 与便携版发布工作流
-├─ .vscode/
-│  └─ extensions.json                  # VS Code 推荐扩展配置
+│     ├─ build_windows_release.yml     # Windows x64 NSIS 安装包与便携版发布工作流
+│     └─ deploy_github_pages.yml      # GitHub Pages 文档站部署工作流
 ├─ docs/                               # GitHub Pages 静态文档站
 │  ├─ assets/
 │  │  └─ logo.ico                      # 文档站图标
@@ -68,31 +70,41 @@ WBTool/
 │  │  │  ├─ settings-store.js          # 设置归一化、缓存、持久化和变更订阅
 │  │  │  └─ tauri-api.js               # Tauri IPC、窗口和事件接口封装
 │  │  ├─ home/
-│  │  │  └─ home-page.js               # 主窗口入口事件绑定
+│  │  │  └─ home-page.js               # 主界面入口、自适应区域和 U 盘检测
+│  │  ├─ schedule/
+│  │  │  ├─ schedule-page.js           # 课程表横条窗口入口
+│  │  │  └─ schedule-store.js          # 课程表 JSON 数据读写
 │  │  ├─ settings/
-│  │  │  └─ settings-page.js           # 设置导航、表单保存、关于页和外链交互
+│  │  │  └─ settings-page.js           # 设置导航、主界面开关和白板表单保存
 │  │  └─ whiteboard/
 │  │     ├─ clock.js                   # 本机日期和实时时钟
-│  │     ├─ exporter.js                # 当前页 PNG/JPG 与多页 PNG 文件夹导出
+│  │     ├─ exporter.js                # 高清图片与多页图片导出
+│  │     ├─ pdf-exporter.js            # 矢量 PDF 绘制指令导出
+│  │     ├─ project-file.js            # .wbwb 工程文件解析、序列化和导入替换
 │  │     ├─ slogan.js                  # 标语展示和显隐控制
 │  │     ├─ thumbnails.js              # 页面缩略图网格渲染
 │  │     ├─ toolbar.js                 # 工具栏、菜单、翻页和导出交互
 │  │     ├─ whiteboard-page.js         # 白板窗口入口和模块组装
-│  │     └─ whiteboard.js              # 笔画数据、橡皮擦、分页和画布合成核心
+│  │     └─ whiteboard.js              # 笔画数据、撤销重做、橡皮擦、分页和画布合成核心
 │  ├─ styles/                          # 各窗口样式
 │  │  ├─ base.css                      # 共享变量、重置样式和基础元素规则
-│  │  ├─ home.css                      # 主调度窗口样式
+│  │  ├─ home.css                      # 自适应卡片主界面样式
+│  │  ├─ schedule.css                  # 课程表顶部吸附横条样式
 │  │  ├─ settings.css                  # 设置与关于窗口样式
 │  │  └─ whiteboard.css                # 白板画布、控件、面板和菜单样式
-│  ├─ index.html                       # 主调度窗口页面
+│  ├─ vendor/
+│  │  └─ jspdf.umd.min.js              # 本地 jsPDF 依赖，不使用 CDN
+│  ├─ index.html                       # 主界面页面
+│  ├─ schedule.html                    # 课程表吸附横条页面
 │  ├─ settings.html                    # 设置与关于窗口页面
 │  └─ whiteboard.html                  # 白板窗口页面
 ├─ src-tauri/                          # Tauri / Rust 桌面端目录
 │  ├─ capabilities/
 │  │  └─ default.json                  # Tauri 窗口权限配置
 │  ├─ src/
-│  │  ├─ lib.rs                        # 窗口生命周期、IPC 命令、配置和文件导出
+│  │  ├─ lib.rs                        # 多窗口、系统接口、IPC 命令、配置和文件导出
 │  │  └─ main.rs                       # Windows 可执行程序入口
+│  ├─ windows/                         # Windows 安装包附加许可和说明文件
 │  ├─ .gitignore                       # Rust/Tauri 构建产物忽略规则
 │  ├─ build.rs                         # Tauri 构建脚本
 │  ├─ Cargo.lock                       # Rust 依赖版本锁定文件
@@ -109,11 +121,14 @@ WBTool/
 
 ## 配置文件位置
 
-此项目json配置文件保存在如下目录中：
+此项目的本地 JSON 数据保存在如下目录中：
 
 ```text
 %APPDATA%\wbtool\settings.json
+%APPDATA%\wbtool\schedule.json
 ```
+
+其中 `settings.json` 保存主界面、白板等模块设置，`schedule.json` 保存课程表数据。
 
 ## 许可证
 

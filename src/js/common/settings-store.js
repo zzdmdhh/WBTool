@@ -2,6 +2,9 @@
 import { invoke, listenTauriEvent } from "./tauri-api.js";
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  desktopIconsEnabled: true,
+  smartInfoEnabled: true,
+  usbDetectionEnabled: true,
   sloganEnabled: true,
   sloganText: "",
   sloganFontSize: 24,
@@ -31,6 +34,9 @@ const listeners = new Set();
 function normalizeSettings(value = {}) {
   const merged = { ...DEFAULT_SETTINGS, ...value };
 
+  merged.desktopIconsEnabled = Boolean(merged.desktopIconsEnabled);
+  merged.smartInfoEnabled = Boolean(merged.smartInfoEnabled);
+  merged.usbDetectionEnabled = Boolean(merged.usbDetectionEnabled);
   merged.sloganEnabled = Boolean(merged.sloganEnabled);
   merged.clockEnabled = Boolean(merged.clockEnabled);
   merged.sloganText =
