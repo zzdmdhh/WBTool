@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>说明文档 - WBTool</title>
+    <meta
+      name="description"
+      content="WBTool 项目介绍、功能模块、目录结构、配置文件位置与开源许可证说明。"
+    />
+    <link rel="icon" href="assets/logo.ico" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="assets/js/theme.js"></script>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="WBTool 首页">
+          <img class="brand-logo" src="assets/logo_no_text.ico" alt="WBTool Logo" />
+          <span class="brand-text">
+            <span class="brand-name">WBTool</span>
+            <span class="brand-version">Alpha 0.2.0 · 内测阶段</span>
+          </span>
+        </a>
+
+        <nav class="header-actions" aria-label="站点导航">
+          <a class="header-link is-active" href="docs.html">说明文档</a>
+          <a
+            class="icon-button github-link"
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="访问 WBTool GitHub 仓库"
+            title="GitHub 仓库"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+          </a>
+          <button
+            id="themeToggle"
+            class="icon-button theme-toggle"
+            type="button"
+            aria-label="切换深浅色模式"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="container page-hero">
+        <span class="page-kicker">DOCUMENTATION</span>
+        <h1 class="page-title">项目说明文档</h1>
+        <p class="page-description">
+          本页内容对齐项目 README，介绍 WBTool 的定位、功能模块、目录结构和本地数据位置。
+        </p>
+      </section>
+
+      <div class="container docs-layout">
+        <aside class="card docs-toc">
+          <p class="docs-toc-title">本页目录</p>
+          <a href="#intro">项目简介</a>
+          <a href="#features">功能概览</a>
+          <a href="#structure">目录结构</a>
+          <a href="#config">配置文件</a>
+          <a href="#license">开源许可证</a>
+        </aside>
+
+        <article class="card docs-content">
+          <section id="intro">
+            <h2>项目简介</h2>
+            <p>
+              WBTool 是面向教室智慧大屏的辅助教学管理工具。项目基于 Tauri 2 +
+              原生 HTML / CSS / JavaScript 开发，当前版本为 Alpha
+              0.2.0，包含自适应主界面、白板模块、课程表吸附横条以及设置与关于窗口，后续将持续迭代更多功能。
+            </p>
+          </section>
+
+          <section id="features">
+            <h2>功能概览</h2>
+
+            <h3>主界面</h3>
+            <p>
+              主界面是程序的调度中心，提供白板、课程表、设置与关于入口以及退出程序能力。界面采用卡片自适应布局，可分别控制桌面图标、智慧信息和
+              U 盘提示区域的显示状态；智慧信息区域当前为开发中占位，U
+              盘提示区域通过系统接口检测可移动磁盘。
+            </p>
+
+            <h3>白板模块</h3>
+            <p>
+              白板模块支持自由绘制、按单条笔画撤销与重做、多页管理、标语与时间展示、图片和矢量
+              PDF 导出，以及 <code>.wbwb</code> 工程文件导入导出。
+            </p>
+
+            <h3>课程表模块</h3>
+            <p>
+              课程表当前以无边框顶部吸附横条作为原型窗口，课程数据通过本地 JSON
+              文件保存。
+            </p>
+
+            <h3>设置与关于模块</h3>
+            <p>
+              设置窗口按通用设置、主界面设置、白板设置、课程表设置和批注模块设置组织。主界面设置可控制桌面图标、智慧信息通知和
+              U 盘识别检测；批注模块与关于页面当前仅保留“正在开发中”占位。
+            </p>
+
+            <table class="module-table">
+              <thead>
+                <tr>
+                  <th>模块</th>
+                  <th>当前状态</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>主界面</td>
+                  <td>自适应卡片、模块入口、U 盘检测和退出能力。</td>
+                </tr>
+                <tr>
+                  <td>白板</td>
+                  <td>绘制、撤销重做、多页、导出和工程文件读写。</td>
+                </tr>
+                <tr>
+                  <td>课程表</td>
+                  <td>顶部吸附横条原型与 JSON 数据存储。</td>
+                </tr>
+                <tr>
+                  <td>批注模块</td>
+                  <td>独立设置分组，当前为开发中占位。</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          <section id="structure">
+            <h2>目录结构</h2>
+            <p>以下结构展示官网静态资源、前端模块、Rust 桌面端和工作流配置的主要位置。</p>
+            <pre class="code-block"><code>WBTool/
+├─ .github/
+│  └─ workflows/
+│     ├─ build_windows_release.yml     # Windows x64 安装包与便携版发布工作流
+│     └─ deploy-github-pages.yml      # GitHub Pages 文档站手动部署工作流
+├─ docs/                               # GitHub Pages 静态官网
+│  ├─ assets/
+│  │  ├─ css/style.css                 # 官网共用样式与深浅色主题
+│  │  ├─ js/theme.js                   # 主题初始化与切换
+│  │  ├─ logo.ico                      # 带 WBTool 文字的图标
+│  │  └─ logo_no_text.ico              # 无文字版图形图标
+│  ├─ CNAME                            # GitHub Pages 自定义域名配置
+│  ├─ index.html                       # 官网首页
+│  ├─ changelog.html                   # 更新日志页面
+│  └─ docs.html                        # 项目说明文档页面
+├─ src/                                # 桌面端前端源码
+│  ├─ icons/                           # 应用图标资源
+│  ├─ js/
+│  │  ├─ common/                       # 设置、IPC、窗口和通用交互
+│  │  ├─ home/                         # 主界面逻辑
+│  │  ├─ schedule/                     # 课程表窗口与数据存储
+│  │  ├─ settings/                     # 设置窗口逻辑
+│  │  └─ whiteboard/                   # 白板绘制、导出、工程文件等模块
+│  ├─ styles/                          # 各桌面窗口样式
+│  ├─ vendor/                          # 本地第三方前端资源
+│  ├─ index.html                       # 主界面页面
+│  ├─ schedule.html                    # 课程表横条页面
+│  ├─ settings.html                    # 设置与关于页面
+│  └─ whiteboard.html                  # 白板窗口页面
+├─ src-tauri/                          # Tauri / Rust 桌面端
+│  ├─ capabilities/default.json        # Tauri 权限配置
+│  ├─ src/lib.rs                       # 多窗口、IPC、系统接口和文件处理
+│  ├─ Cargo.toml                       # Rust 依赖与构建配置
+│  └─ tauri.conf.json                  # Tauri 窗口与打包配置
+├─ CHANGELOG.md                        # 项目变更记录
+├─ LICENSE                             # GPL-3.0 许可证
+├─ package.json                        # npm 脚本与前端依赖
+└─ README.md                           # 中文项目说明</code></pre>
+          </section>
+
+          <section id="config">
+            <h2>配置文件位置</h2>
+            <p>项目的本地 JSON 数据保存在当前 Windows 用户的应用数据目录中：</p>
+            <pre class="code-block"><code>%APPDATA%\wbtool\settings.json
+%APPDATA%\wbtool\schedule.json</code></pre>
+            <p>
+              <code>settings.json</code> 保存主界面、白板等模块设置；
+              <code>schedule.json</code> 保存课程表数据。
+            </p>
+          </section>
+
+          <section id="license">
+            <h2>开源许可证</h2>
+            <p>
+              本项目采用
+              <strong>GNU General Public License v3.0（GPL-3.0）</strong>
+              。完整协议可查看
+              <a
+                href="https://www.gnu.org/licenses/gpl-3.0.html"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                GNU 官方许可证页面
+              </a>
+              或项目根目录中的 <code>LICENSE</code> 文件。
+            </p>
+          </section>
+        </article>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-links">
+          <a href="index.html">首页</a>
+          <a href="changelog.html">更新日志</a>
+          <a href="docs.html">说明文档</a>
+          <a
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+        <p class="footer-copy">© 2026 zzdmdhh 版权所有</p>
+        <p class="footer-license">
+          WBTool 基于
+          <a
+            href="https://www.gnu.org/licenses/gpl-3.0.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GNU GPL-3.0
+          </a>
+          开源许可证发布。
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,49 @@
+name: Deploy GitHub Pages
+
+# 仅允许在 GitHub Actions 页面手动触发，推送代码不会自动部署。
+on:
+  workflow_dispatch:
+
+# GitHub Pages 官方部署 Action 所需权限。
+permissions:
+  contents: read # 读取仓库中的 docs 静态文件。
+  pages: write # 上传并发布 Pages 制品。
+  id-token: write # 为 GitHub Pages 环境生成 OIDC 身份令牌。
+
+# 同一时间只保留一个 Pages 部署任务；正在执行的部署不强制取消。
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 部署 docs 目录到 GitHub Pages
+    runs-on: ubuntu-latest
+
+    # 绑定 GitHub Pages 环境，部署完成后将页面地址写入输出。
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 确认 docs 目录存在
+        run: test -d docs
+
+      # 添加 .nojekyll，避免以下划线开头的静态资源被 Jekyll 忽略。
+      - name: 禁用 Jekyll 处理
+        run: touch docs/.nojekyll
+
+      - name: 配置 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上传 docs 静态站点
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: 部署到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

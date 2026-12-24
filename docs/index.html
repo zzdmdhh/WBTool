@@ -1,138 +1,253 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>WBTool - 智慧大屏辅助教学管理软件</title>
-  <meta name="description" content="WBTool 是一款面向智慧大屏的辅助教学管理软件，轻量桌面教学管理辅助工具，开箱即用，持续更新，本地运行。">
-  <style>
-    :root {
-      --bg: #ffffff;
-      --bg-soft: #f4f8fd;
-      --line: #e3edf7;
-      --text: #1a2733;
-      --text-sub: #5b7183;
-      --text-faint: #8fa6b8;
-      --primary: #2f8fe6;
-      --primary-dark: #1f73c4;
-      --primary-soft: #e7f2fc;
-      --radius-sm: 10px;
-      --shadow: 0 6px 24px rgba(47, 143, 230, 0.10);
-      --shadow-hover: 0 10px 32px rgba(47, 143, 230, 0.18);
-    }
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WBTool - 智慧大屏辅助教学管理软件</title>
+    <meta
+      name="description"
+      content="WBTool 是面向教室智慧大屏的辅助教学管理工具，基于 Tauri 2 与原生 HTML/CSS/JavaScript 开发，支持白板、课程表、本地设置等能力。"
+    />
+    <link rel="icon" href="assets/logo.ico" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="assets/js/theme.js"></script>
+  </head>
 
-    * { margin: 0; padding: 0; box-sizing: border-box; }
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="WBTool 首页">
+          <img class="brand-logo" src="assets/logo_no_text.ico" alt="WBTool Logo" />
+          <span class="brand-text">
+            <span class="brand-name">WBTool</span>
+            <span class="brand-version">Alpha 0.2.0 · 内测阶段</span>
+          </span>
+        </a>
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-        "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.6;
-      -webkit-font-smoothing: antialiased;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
+        <nav class="header-actions" aria-label="站点导航">
+          <a class="header-link" href="docs.html">说明文档</a>
+          <a
+            class="icon-button github-link"
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="访问 WBTool GitHub 仓库"
+            title="GitHub 仓库"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+          </a>
+          <button
+            id="themeToggle"
+            class="icon-button theme-toggle"
+            type="button"
+            aria-label="切换深浅色模式"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
 
-    /* ===== 主视觉区 ===== */
-    .hero {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      padding: 88px 24px 64px;
-      background: radial-gradient(1000px 480px at 80% -10%, var(--primary-soft), transparent 60%);
-    }
+    <main class="site-main">
+      <section class="container hero-grid">
+        <div class="hero-copy">
+          <span class="page-kicker">面向教室智慧大屏的本地教学工具</span>
+          <h1 class="hero-title">
+            让大屏教学与<br />
+            <span class="gradient-text">课堂管理更顺手</span>
+          </h1>
+          <p class="hero-lead">
+            WBTool 基于 Tauri 2 与原生 HTML/CSS/JavaScript
+            开发，围绕白板书写、课程表展示、本地设置和多窗口调度持续迭代。
+          </p>
 
-    .hero-logo {
-      width: 88px;
-      height: 88px;
-      object-fit: contain;
-      margin-bottom: 28px;
-    }
+          <div class="hero-meta">
+            <span class="meta-pill"><span class="meta-dot"></span>本地运行</span>
+            <span class="meta-pill">无前端框架</span>
+            <span class="meta-pill">GPL-3.0 开源许可</span>
+          </div>
 
-    .hero .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: var(--primary-soft);
-      color: var(--primary-dark);
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 24px;
-    }
+          <div class="button-row">
+            <a
+              class="button button-primary"
+              href="https://github.com/zzdmdhh/WBTool"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              前往 GitHub
+            </a>
+            <a class="button button-secondary" href="docs.html">查看说明文档</a>
+            <a class="button button-secondary" href="changelog.html">更新日志</a>
+          </div>
+        </div>
 
-    .hero h1 {
-      font-size: 44px;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      margin-bottom: 18px;
-    }
+        <div class="hero-visual" aria-hidden="true">
+          <div class="app-preview">
+            <div class="app-titlebar">
+              <span class="window-dot"></span>
+              <span class="window-dot"></span>
+              <span class="window-dot"></span>
+            </div>
+            <div class="app-body">
+              <div class="app-brand-row">
+                <span class="app-brand-mark"></span>
+                <span class="app-brand-lines"></span>
+              </div>
 
-    .hero h1 .accent { color: var(--primary); }
+              <div class="app-workspace">
+                <div class="preview-panel">
+                  <div class="preview-panel-title">桌面图标</div>
+                  <div class="preview-tiles">
+                    <div class="preview-tile">白板</div>
+                    <div class="preview-tile">课程表</div>
+                  </div>
+                </div>
 
-    .hero p.lead {
-      max-width: 620px;
-      margin: 0 auto 34px;
-      color: var(--text-sub);
-      font-size: 18px;
-    }
+                <div class="preview-side">
+                  <div class="preview-panel">
+                    <div class="preview-panel-title">智慧信息</div>
+                    <div class="preview-placeholder">正在开发中</div>
+                  </div>
+                  <div class="preview-usb">
+                    <span class="usb-pill">USB</span>
+                    <span class="skeleton-line" style="width: 58%"></span>
+                  </div>
+                </div>
+              </div>
 
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 12px 22px;
-      border-radius: var(--radius-sm);
-      font-size: 15px;
-      font-weight: 600;
-      background: var(--primary);
-      color: #fff;
-      box-shadow: var(--shadow);
-      transition: all 0.18s ease;
-      text-decoration: none;
-    }
-    .btn:hover { background: var(--primary-dark); color: #fff; box-shadow: var(--shadow-hover); }
+              <div class="app-bottom">
+                <span class="app-button ghost">设置与关于</span>
+                <span class="app-button">退出程序</span>
+              </div>
+            </div>
+          </div>
 
-    /* ===== 底部版权 ===== */
-    footer {
-      border-top: 1px solid var(--line);
-      padding: 28px 24px;
-      background: var(--bg-soft);
-      text-align: center;
-    }
-    footer .copyright { color: var(--text-faint); font-size: 13px; }
+          <div class="float-badge one">笔画级撤销重做</div>
+          <div class="float-badge two">课程表吸附横条</div>
+        </div>
+      </section>
 
-    @media (max-width: 560px) {
-      .hero h1 { font-size: 32px; }
-      .hero { padding: 56px 20px 40px; }
-    }
-  </style>
-</head>
-<body>
+      <section class="container section">
+        <div class="section-head">
+          <h2 class="section-title">当前版本功能</h2>
+          <p class="section-subtitle">
+            内容对齐项目 README，仅展示当前已经实现或明确预留的模块。
+          </p>
+        </div>
 
-  <!-- ===== 主视觉 ===== -->
-  <section class="hero">
-    <img class="hero-logo" src="assets/logo.ico" alt="Logo">
-    <span class="badge">Alpha 0.1.0 · 内测阶段</span>
-    <h1>面向智慧大屏的辅助<span class="accent">教学管理</span>软件</h1>
-    <p class="lead">
-      WBTool 是一款轻量的桌面教学管理辅助工具，开箱即用，持续更新，本地运行。
-    </p>
-    <a class="btn" href="https://github.com/zzdmdhh/WBTool" target="_blank" rel="noopener">
-      前往 GitHub 试用
-    </a>
-  </section>
+        <div class="feature-grid">
+          <article class="card feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="3" width="7" height="7" rx="2"></rect>
+                <rect x="14" y="3" width="7" height="7" rx="2"></rect>
+                <rect x="3" y="14" width="7" height="7" rx="2"></rect>
+                <rect x="14" y="14" width="7" height="7" rx="2"></rect>
+              </svg>
+            </div>
+            <h3>自适应主界面</h3>
+            <p>
+              提供白板、课程表、设置与关于入口及退出能力；桌面图标、智慧信息和
+              U 盘提示区域可独立显隐并自动重排。
+            </p>
+          </article>
 
-  <!-- ===== 底部版权 ===== -->
-  <footer>
-    <span class="copyright">© 2026 zzdmdhh 版权所有</span>
-  </footer>
+          <article class="card feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </div>
+            <h3>白板模块</h3>
+            <p>
+              支持自由绘制、按单条笔画撤销重做、多页管理、标语与时间展示、图片和矢量
+              PDF 导出，以及 .wbwb 工程导入导出。
+            </p>
+          </article>
 
-</body>
+          <article class="card feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+              </svg>
+            </div>
+            <h3>课程表横条</h3>
+            <p>
+              课程表以无边框顶部吸附横条作为原型窗口，课程数据通过本地 JSON
+              文件保存。
+            </p>
+          </article>
+
+          <article class="card feature-card">
+            <div class="feature-icon">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"></path>
+              </svg>
+            </div>
+            <h3>设置与关于</h3>
+            <p>
+              按通用、主界面、白板、课程表和批注模块分组；批注模块与关于页面当前为“正在开发中”占位。
+            </p>
+          </article>
+        </div>
+
+        <div class="card principle-strip">
+          <div class="principle-item">
+            <strong>离线优先</strong>
+            <span>不使用 CDN、在线字体或在线图标，官网资源均可本地加载。</span>
+          </div>
+          <div class="principle-item">
+            <strong>原生技术栈</strong>
+            <span>桌面端使用 Tauri 2、Rust 与原生 HTML/CSS/JavaScript。</span>
+          </div>
+          <div class="principle-item">
+            <strong>本地数据</strong>
+            <span>设置与课程表数据保存在本机应用数据目录中。</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-links">
+          <a href="index.html">首页</a>
+          <a href="changelog.html">更新日志</a>
+          <a href="docs.html">说明文档</a>
+          <a
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+        <p class="footer-copy">© 2026 zzdmdhh 版权所有</p>
+        <p class="footer-license">
+          WBTool 基于
+          <a
+            href="https://www.gnu.org/licenses/gpl-3.0.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GNU GPL-3.0
+          </a>
+          开源许可证发布。
+        </p>
+      </div>
+    </footer>
+  </body>
 </html>

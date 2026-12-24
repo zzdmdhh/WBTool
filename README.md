@@ -14,7 +14,6 @@
 <p align="center">
 
 **中文** · [English](./README_EN.md)
-### 除中文版，其他版本翻译由AI完成
 
 </p>
 

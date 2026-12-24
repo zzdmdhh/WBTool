@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>更新日志 - WBTool</title>
+    <meta
+      name="description"
+      content="WBTool 各版本功能更新、调整与预留能力记录。"
+    />
+    <link rel="icon" href="assets/logo.ico" />
+    <link rel="stylesheet" href="assets/css/style.css" />
+    <script src="assets/js/theme.js"></script>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="WBTool 首页">
+          <img class="brand-logo" src="assets/logo_no_text.ico" alt="WBTool Logo" />
+          <span class="brand-text">
+            <span class="brand-name">WBTool</span>
+            <span class="brand-version">Alpha 0.2.0 · 内测阶段</span>
+          </span>
+        </a>
+
+        <nav class="header-actions" aria-label="站点导航">
+          <a class="header-link" href="docs.html">说明文档</a>
+          <a
+            class="icon-button github-link"
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="访问 WBTool GitHub 仓库"
+            title="GitHub 仓库"
+          >
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <path
+                d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"
+              />
+            </svg>
+          </a>
+          <button
+            id="themeToggle"
+            class="icon-button theme-toggle"
+            type="button"
+            aria-label="切换深浅色模式"
+          >
+            <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+            </svg>
+            <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+            </svg>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main class="site-main">
+      <section class="container page-hero">
+        <span class="page-kicker">CHANGELOG</span>
+        <h1 class="page-title">更新日志</h1>
+        <p class="page-description">
+          记录 WBTool 内测版本的主要新增、调整与预留能力。当前页面为静态手写版本，内容依据项目变更记录与已实现功能整理。
+        </p>
+      </section>
+
+      <section class="container section" style="padding-top: 0">
+        <div class="timeline">
+          <article class="card release-card">
+            <div class="release-head">
+              <h2 class="release-version">Alpha 0.2.0</h2>
+              <span class="release-tag current">本地开发中</span>
+            </div>
+
+            <div class="change-group">
+              <h3>新增与调整</h3>
+              <ul>
+                <li>课程表调整为无边框、固定吸附屏幕顶端的居中横条窗口。</li>
+                <li>主界面改为自适应卡片布局，支持桌面图标、智慧信息和 U 盘提示区域独立显隐。</li>
+                <li>新增主界面设置：桌面图标显示、智慧信息通知显示、U 盘识别检测，默认全部开启。</li>
+                <li>接入 Windows 可移动磁盘检测，在 U 盘提示区域展示盘符和卷标。</li>
+                <li>设置导航调整为通用设置、主界面设置、白板设置、课程表设置和批注模块设置。</li>
+                <li>批注模块设置与关于页面保留“正在开发中”占位。</li>
+                <li>原“设置”“关于”入口合并为“设置与关于”，主界面补充“退出程序”按钮。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card release-card">
+            <div class="release-head">
+              <h2 class="release-version">Alpha 0.1.2</h2>
+              <span class="release-tag">快照版本</span>
+            </div>
+
+            <div class="change-group">
+              <h3>白板能力</h3>
+              <ul>
+                <li>新增按单条笔画执行的撤销与重做，每页维护独立重做栈，不使用整页画布快照。</li>
+                <li>接入本地 jsPDF，支持将当前页笔画以矢量指令写入 PDF，并在导出前处理橡皮擦效果。</li>
+                <li>使用高分辨率离屏画布提升图片与 PDF 导出清晰度。</li>
+                <li>白板页数上限调整为 128 页。</li>
+                <li>支持 <code>.wbwb</code> 工程文件导入导出，完整保存页序与笔画顺序；导入后可继续撤销重做。</li>
+                <li>新增标语字号、标语颜色、时间字号和时间颜色设置。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>课程表与主界面</h3>
+              <ul>
+                <li>新增课程表原型窗口和本地 JSON 数据存储。</li>
+                <li>设置页课程表分组中加入禁用状态的“课程设置”占位入口。</li>
+                <li>主界面调整为品牌信息区与底部模块操作区布局。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card release-card">
+            <div class="release-head">
+              <h2 class="release-version">Alpha 0.1.1</h2>
+              <span class="release-date">2026-12-23</span>
+            </div>
+
+            <div class="change-group">
+              <h3>修复</h3>
+              <ul>
+                <li>修复部分场景下白板模块与主界面抢置顶的问题，调整打开白板模块相关逻辑。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>新增</h3>
+              <ul>
+                <li>新增白板导出二级菜单，支持导出为 PNG、JPG 文件。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>调整</h3>
+              <ul>
+                <li>调整画笔、橡皮擦按钮点击交互逻辑和默认粗细。</li>
+                <li>调整部分界面文字、图标和按钮展示，优化操作逻辑与视觉表现。</li>
+                <li>整理并优化代码结构。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>预留</h3>
+              <ul>
+                <li>预留课程表模块入口和课程表模块设置项。</li>
+                <li>预留 PDF、<code>.wbwb</code> 工程文件导出入口及检查更新按钮。</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="card release-card">
+            <div class="release-head">
+              <h2 class="release-version">Alpha 0.1.0</h2>
+              <span class="release-date">2026-12-22</span>
+            </div>
+
+            <div class="change-group">
+              <h3>新增</h3>
+              <ul>
+                <li>新增临时主界面，支持打开各模块和退出程序。</li>
+                <li>新增白板模块：基础绘制、时间显示、标语显示、多页管理和图片导出。</li>
+                <li>新增设置与关于模块，支持部分内容自定义设置和项目信息查看。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>预留</h3>
+              <ul>
+                <li>预留课程表模块入口、课程表设置项、PDF 导出入口和 <code>.wbwb</code> 工程文件导出入口。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>备注</h3>
+              <ul>
+                <li>程序设置配置文件存放路径为 <code>%APPDATA%\wbtool\settings.json</code>。</li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-links">
+          <a href="index.html">首页</a>
+          <a href="changelog.html">更新日志</a>
+          <a href="docs.html">说明文档</a>
+          <a
+            href="https://github.com/zzdmdhh/WBTool"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+        <p class="footer-copy">© 2026 zzdmdhh 版权所有</p>
+        <p class="footer-license">
+          WBTool 基于
+          <a
+            href="https://www.gnu.org/licenses/gpl-3.0.html"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GNU GPL-3.0
+          </a>
+          开源许可证发布。
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

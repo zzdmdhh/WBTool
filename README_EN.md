@@ -51,7 +51,7 @@ WBTool/
 ├─ .github/
 │  └─ workflows/
 │     ├─ build_windows_release.yml     # Windows x64 NSIS installer and portable release workflow
-│     └─ deploy_github_pages.yml       # GitHub Pages documentation deployment workflow
+│     └─ deploy-github-pages.yml       # GitHub Pages documentation deployment workflow
 ├─ docs/                               # Static GitHub Pages documentation site
 │  ├─ assets/
 │  │  └─ logo.ico                      # Documentation site icon
