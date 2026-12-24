@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   clockEnabled: true,
   clockFontSize: 36,
   clockColor: "#000000",
+  usbPorts: [],
 });
 
 function normalizeFontSize(value, fallback) {
@@ -24,6 +25,30 @@ function normalizeColor(value, fallback) {
   return typeof value === "string" && /^#[0-9a-fA-F]{6}$/.test(value)
     ? value.toLowerCase()
     : fallback;
+}
+
+export function defaultUsbPortName(index) {
+  return `USB-${String(index + 1).padStart(2, "0")}`;
+}
+
+function normalizeUsbPorts(value) {
+  if (!Array.isArray(value)) return [];
+
+  const seenIds = new Set();
+  return value
+    .filter((port) => port && typeof port.id === "string" && port.id && !seenIds.has(port.id))
+    .map((port, index) => {
+      seenIds.add(port.id);
+      const rule = ["allowed", "blocked", "unconfigured"].includes(port.rule)
+        ? port.rule
+        : "unconfigured";
+      const name =
+        typeof port.name === "string" && port.name.trim()
+          ? port.name.trim()
+          : defaultUsbPortName(index);
+
+      return { id: port.id, name, rule };
+    });
 }
 
 const STORAGE_KEY = "wbtool.settings";
@@ -57,6 +82,7 @@ function normalizeSettings(value = {}) {
     merged.clockColor,
     DEFAULT_SETTINGS.clockColor
   );
+  merged.usbPorts = normalizeUsbPorts(merged.usbPorts);
 
   return merged;
 }

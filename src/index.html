@@ -12,7 +12,7 @@
     <main class="home-page">
       <header class="home-topbar">
         <div class="home-brand">
-          <img class="home-logo" src="./icons/logo_no_text.ico" alt="Logo" />
+          <img class="home-logo" src="./icons/logo_no_text.ico" alt="WBTool" />
           <h1 class="home-title">WBTool</h1>
           <p class="home-subtitle">智慧大屏辅助教学、智慧大屏辅助管理软件</p>
         </div>
@@ -24,26 +24,8 @@
           <div class="card-header">
             <h2>桌面图标</h2>
           </div>
-          <div class="icon-grid">
-            <button id="openWhiteboardBtn" class="module-tile" type="button">
-              <span class="tile-icon">
-                <svg viewBox="0 0 24 24">
-                  <path d="M12 20h9"></path>
-                  <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
-                </svg>
-              </span>
-              <span class="tile-label">打开白板</span>
-            </button>
-
-            <button id="openScheduleBtn" class="module-tile" type="button">
-              <span class="tile-icon">
-                <svg viewBox="0 0 24 24">
-                  <rect x="3" y="4" width="18" height="18" rx="2"></rect>
-                  <path d="M16 2v4M8 2v4M3 10h18"></path>
-                </svg>
-              </span>
-              <span class="tile-label">打开课程表</span>
-            </button>
+          <div id="desktopIconGrid" class="icon-grid">
+            <p class="desktop-loading">正在读取桌面内容……</p>
           </div>
         </section>
 
@@ -52,12 +34,16 @@
             <div class="card-header">
               <h2>智慧信息</h2>
             </div>
-            <div class="card-placeholder">正在开发中</div>
+            <div class="smart-status-list">
+              <p><strong>课程摘要</strong><span>待课程数据模块完成后接入</span></p>
+              <p><strong>通知中心</strong><span>通知聚合功能正在开发中</span></p>
+              <p><strong>教学数据</strong><span>统计看板功能正在开发中</span></p>
+            </div>
           </section>
 
           <section id="usbRegion" class="workspace-card usb-region">
             <div class="card-header">
-              <h2>U 盘提示</h2>
+              <h2>U 盘管理</h2>
             </div>
             <div id="usbContent" class="usb-content">
               <p class="usb-empty">正在检测 U 盘……</p>
@@ -67,15 +53,68 @@
       </section>
 
       <footer class="home-bottombar">
-        <div class="home-actions">
-          <button id="openSettingsBtn" class="home-button" type="button">
-            设置与关于
+        <div class="module-dock" aria-label="功能入口">
+          <button id="openWhiteboardBtn" class="dock-button" type="button">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 20h9"></path>
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path>
+              </svg>
+            </span>
+            <span class="dock-label">白板</span>
           </button>
-          <button id="exitProgramBtn" class="home-button danger" type="button">
-            退出程序
+
+          <button id="openScheduleBtn" class="dock-button" type="button">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+                <path d="M16 2v4M8 2v4M3 10h18"></path>
+              </svg>
+            </span>
+            <span class="dock-label">课程表</span>
+          </button>
+
+          <button class="dock-button is-disabled" type="button" disabled aria-disabled="true">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4Z"></path>
+                <path d="M8 10h8M8 13h5"></path>
+              </svg>
+            </span>
+            <span class="dock-label">批注模块</span>
+          </button>
+        </div>
+
+        <div class="system-dock">
+          <button id="openSettingsBtn" class="dock-button utility" type="button">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"></circle>
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.35a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.65 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.65a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09A1.7 1.7 0 0 0 15 4.65a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.35 9c.24.58.8.97 1.44 1.03H21a2 2 0 1 1 0 4h-.09A1.7 1.7 0 0 0 19.4 15Z"></path>
+              </svg>
+            </span>
+            <span class="dock-label">设置与关于</span>
+          </button>
+
+          <button id="exitProgramBtn" class="dock-button utility danger" type="button">
+            <span class="dock-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+                <path d="M16 17l5-5-5-5M21 12H9"></path>
+              </svg>
+            </span>
+            <span class="dock-label">退出程序</span>
           </button>
         </div>
       </footer>
+
+      <div id="usbPrompt" class="modal-backdrop" hidden>
+        <section class="usb-modal" role="dialog" aria-modal="true" aria-labelledby="usbPromptTitle">
+          <h3 id="usbPromptTitle">U 盘端口提示</h3>
+          <p id="usbPromptMessage"></p>
+          <div id="usbPromptActions" class="usb-modal-actions"></div>
+        </section>
+      </div>
     </main>
 
     <script type="module" src="./js/home/home-page.js"></script>

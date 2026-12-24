@@ -1,15 +1,25 @@
 // 设置窗口：标签切换、主界面开关、白板表单保存和设置导航事件。
 import { notifyPageReady } from "../common/page-ready.js";
 import { invoke, listenTauriEvent } from "../common/tauri-api.js";
-import { loadSettings, saveSettings } from "../common/settings-store.js";
+import {
+  defaultUsbPortName,
+  loadSettings,
+  saveSettings,
+} from "../common/settings-store.js";
+import { escapeHtml } from "../common/html.js";
 
 const tabs = document.querySelectorAll(".settings-tab");
 const panels = document.querySelectorAll(".settings-panel");
+const aboutTabs = document.querySelectorAll(".about-tab");
+const aboutPanels = document.querySelectorAll(".about-content");
+const githubButton = document.querySelector("#githubLinkBtn");
 
 const homeSaveState = document.querySelector("#homeSaveState");
 const desktopIconsEnabled = document.querySelector("#desktopIconsEnabled");
 const smartInfoEnabled = document.querySelector("#smartInfoEnabled");
 const usbDetectionEnabled = document.querySelector("#usbDetectionEnabled");
+const usbPortList = document.querySelector("#usbPortList");
+const usbSaveState = document.querySelector("#usbSaveState");
 
 const sloganEnabled = document.querySelector("#sloganEnabled");
 const sloganTextRow = document.querySelector("#sloganTextRow");
@@ -30,6 +40,134 @@ let whiteboardSaveTimer = null;
 let homeSaveTimer = null;
 let homeStateTimer = null;
 let whiteboardStateTimer = null;
+let usbStateTimer = null;
+let usbPollTimer = null;
+let currentSettings = null;
+let activeDrives = [];
+let usbRenderSignature = "";
+
+function showUsbSaveState(text = "保存成功") {
+  if (!usbSaveState) return;
+  usbSaveState.textContent = text;
+  window.clearTimeout(usbStateTimer);
+  usbStateTimer = window.setTimeout(() => {
+    usbSaveState.textContent = "";
+  }, 1800);
+}
+
+function renderUsbPorts(force = false) {
+  if (!usbPortList || !currentSettings) return;
+
+  const ports = currentSettings.usbPorts;
+  const activePortIds = new Set(
+    activeDrives.map((drive) => drive.portId || "unknown")
+  );
+  const signature = JSON.stringify({
+    ports,
+    activePortIds: [...activePortIds].sort(),
+  });
+
+  if (!force && signature === usbRenderSignature) return;
+  usbRenderSignature = signature;
+
+  if (!ports.length) {
+    usbPortList.innerHTML =
+      '<p class="usb-port-empty">尚未识别到 USB 端口，插入 U 盘后将自动登记。</p>';
+    return;
+  }
+
+  usbPortList.innerHTML = ports
+    .map((port) => {
+      const active = activePortIds.has(port.id);
+      const safeId = escapeHtml(port.id);
+      const safeName = escapeHtml(port.name);
+      return `
+        <div class="usb-port-row" data-id="${safeId}">
+          <div>
+            <input
+              class="usb-name-input"
+              type="text"
+              maxlength="32"
+              value="${safeName}"
+              data-field="name"
+              aria-label="端口名称"
+            />
+            <div class="usb-port-id" title="${safeId}">${safeId}</div>
+          </div>
+          <select class="usb-rule-select" data-field="rule" aria-label="端口规则">
+            <option value="allowed"${port.rule === "allowed" ? " selected" : ""}>允许使用</option>
+            <option value="blocked"${port.rule === "blocked" ? " selected" : ""}>禁止使用</option>
+            <option value="unconfigured"${port.rule === "unconfigured" ? " selected" : ""}>未配置</option>
+          </select>
+          <span class="usb-active-dot${active ? "" : " is-idle"}">
+            ${active ? "U 盘已接入" : "当前空闲"}
+          </span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+async function persistUsbPorts(nextPorts) {
+  try {
+    currentSettings = await saveSettings({ usbPorts: nextPorts });
+    renderUsbPorts();
+    showUsbSaveState();
+  } catch (error) {
+    console.error("保存 USB 端口设置失败", error);
+    showUsbSaveState("保存失败");
+  }
+}
+
+async function ensureUsbPortsFromDrives(drives) {
+  if (!currentSettings) return;
+
+  const ports = [...currentSettings.usbPorts];
+  let changed = false;
+
+  drives.forEach((drive) => {
+    const id = drive.portId || "unknown";
+    if (ports.some((port) => port.id === id)) return;
+
+    const numberedCount = ports.filter((port) => port.id !== "unknown").length;
+    ports.push({
+      id,
+      name: id === "unknown" ? "未识别端口" : defaultUsbPortName(numberedCount),
+      rule: "unconfigured",
+    });
+    changed = true;
+  });
+
+  if (changed) {
+    currentSettings = await saveSettings({ usbPorts: ports });
+  }
+}
+
+async function pollUsbDrives() {
+  if (!currentSettings?.usbDetectionEnabled) return;
+
+  try {
+    const drives = await invoke("list_removable_drives");
+    await ensureUsbPortsFromDrives(drives);
+    activeDrives = drives;
+    renderUsbPorts();
+  } catch {
+    // 设置页不重复弹出设备检测错误。
+  }
+}
+
+function startUsbPolling() {
+  if (usbPollTimer) return;
+  void pollUsbDrives();
+  usbPollTimer = window.setInterval(() => void pollUsbDrives(), 2000);
+}
+
+function stopUsbPolling() {
+  if (usbPollTimer) {
+    window.clearInterval(usbPollTimer);
+    usbPollTimer = null;
+  }
+}
 
 function activateTab(targetId) {
   tabs.forEach((tab) => {
@@ -44,23 +182,40 @@ function activateTab(targetId) {
   });
 }
 
+function activateAboutSection(sectionId = "about-wb") {
+  const validId = document.getElementById(sectionId) ? sectionId : "about-wb";
+
+  aboutTabs.forEach((tab) => {
+    tab.classList.toggle("is-active", tab.dataset.aboutTarget === validId);
+  });
+
+  aboutPanels.forEach((panel) => {
+    const active = panel.id === validId;
+    panel.classList.toggle("is-active", active);
+    panel.hidden = !active;
+  });
+}
+
 function navigate(target) {
   if (!target) return;
 
-  const tabName = String(target).split(":")[0];
+  const [tabName, section] = String(target).split(":");
   const tabId = `panel-${tabName}`;
 
   if (document.getElementById(tabId)) {
     activateTab(tabId);
   }
+
+  if (tabName === "about") {
+    activateAboutSection(section ? `about-${section}` : "about-wb");
+  }
 }
 
-function showSaveState(element, text = "保存成功", timerHolder = { id: null }) {
-  if (!element) return;
+function showSaveState(element, text = "保存成功") {
+  if (!element) return null;
 
   element.textContent = text;
-  window.clearTimeout(timerHolder.id);
-  timerHolder.id = window.setTimeout(() => {
+  return window.setTimeout(() => {
     element.textContent = "";
   }, 1800);
 }
@@ -80,6 +235,7 @@ function updateWhiteboardControlStates() {
 }
 
 function fillForm(settings) {
+  currentSettings = settings;
   desktopIconsEnabled.checked = settings.desktopIconsEnabled;
   smartInfoEnabled.checked = settings.smartInfoEnabled;
   usbDetectionEnabled.checked = settings.usbDetectionEnabled;
@@ -96,6 +252,13 @@ function fillForm(settings) {
   clockColorInput.value = settings.clockColor;
 
   updateWhiteboardControlStates();
+  renderUsbPorts();
+
+  if (settings.usbDetectionEnabled) {
+    startUsbPolling();
+  } else {
+    stopUsbPolling();
+  }
 }
 
 function collectHomeSettings() {
@@ -122,14 +285,8 @@ async function persistHomeSettings() {
   try {
     const saved = await saveSettings(collectHomeSettings());
     fillForm(saved);
-    showSaveState(homeSaveState, "保存成功", {
-      set id(value) {
-        homeStateTimer = value;
-      },
-      get id() {
-        return homeStateTimer;
-      },
-    });
+    window.clearTimeout(homeStateTimer);
+    homeStateTimer = showSaveState(homeSaveState);
   } catch (error) {
     console.error("保存主界面设置失败", error);
     if (homeSaveState) homeSaveState.textContent = "保存失败";
@@ -140,14 +297,8 @@ async function persistWhiteboardSettings() {
   try {
     const saved = await saveSettings(collectWhiteboardSettings());
     fillForm(saved);
-    showSaveState(whiteboardSaveState, "保存成功", {
-      set id(value) {
-        whiteboardStateTimer = value;
-      },
-      get id() {
-        return whiteboardStateTimer;
-      },
-    });
+    window.clearTimeout(whiteboardStateTimer);
+    whiteboardStateTimer = showSaveState(whiteboardSaveState);
   } catch (error) {
     console.error("保存白板设置失败", error);
     if (whiteboardSaveState) whiteboardSaveState.textContent = "保存失败";
@@ -165,8 +316,44 @@ tabs.forEach((tab) => {
   tab.addEventListener("click", () => activateTab(tab.dataset.target));
 });
 
+aboutTabs.forEach((tab) => {
+  tab.addEventListener("click", () => activateAboutSection(tab.dataset.aboutTarget));
+});
+
+githubButton?.addEventListener("click", () => {
+  invoke("open_external_link", {
+    url: "https://github.com/zzdmdhh/WBTool",
+  }).catch((error) => {
+    console.error("打开 GitHub 失败", error);
+  });
+});
+
 [desktopIconsEnabled, smartInfoEnabled, usbDetectionEnabled].forEach((input) => {
   input.addEventListener("change", () => void persistHomeSettings());
+});
+
+usbPortList.addEventListener("change", (event) => {
+  const row = event.target.closest(".usb-port-row");
+  const field = event.target.dataset.field;
+  if (!row || !field || !currentSettings) return;
+
+  const id = row.dataset.id;
+  const value = event.target.value;
+  const ports = currentSettings.usbPorts.map((port) => {
+    if (port.id !== id) return port;
+    if (field === "name") {
+      return { ...port, name: value.trim() || port.name };
+    }
+    return { ...port, rule: value };
+  });
+
+  void persistUsbPorts(ports);
+});
+
+usbPortList.addEventListener("keydown", (event) => {
+  if (event.key === "Enter" && event.target.dataset.field === "name") {
+    event.target.blur();
+  }
 });
 
 sloganEnabled.addEventListener("change", () => {

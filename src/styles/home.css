@@ -1,11 +1,11 @@
-/* 主界面：品牌顶栏、自适应卡片工作区和底部操作栏。 */
+/* 主界面：品牌顶栏、桌面图标、信息卡片和底部功能坞。 */
 .home-page {
   position: fixed;
   inset: 0;
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 18px;
-  padding: 24px clamp(22px, 3vw, 44px) 22px;
+  gap: 16px;
+  padding: 22px clamp(20px, 3vw, 42px) 18px;
   background:
     radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.12), transparent 36%),
     linear-gradient(145deg, #f8fbff 0%, #eef4ff 52%, #f7f9fc 100%);
@@ -28,8 +28,8 @@
 }
 
 .home-logo {
-  width: clamp(46px, 4.2vw, 62px);
-  height: clamp(46px, 4.2vw, 62px);
+  width: clamp(44px, 4vw, 60px);
+  height: clamp(44px, 4vw, 60px);
   flex: none;
   object-fit: contain;
   user-select: none;
@@ -40,7 +40,7 @@
   margin: 0;
   flex: none;
   color: var(--primary);
-  font-size: clamp(26px, 2.6vw, 36px);
+  font-size: clamp(25px, 2.5vw, 35px);
   font-weight: 900;
   letter-spacing: 0.04em;
   line-height: 1.1;
@@ -67,7 +67,6 @@
   user-select: none;
 }
 
-/* 可见卡片均为弹性区域；隐藏任意卡片后，剩余卡片按 flex 比例自动填充。 */
 .home-workspace {
   min-height: 0;
   display: flex;
@@ -79,7 +78,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 22px;
+  padding: 20px;
   border: 1px solid rgba(37, 99, 235, 0.12);
   border-radius: 24px;
   background: rgba(255, 255, 255, 0.9);
@@ -92,16 +91,16 @@
 }
 
 .desktop-region {
-  flex: 1 1 0;
+  flex: 1.15 1 0;
 }
 
 .side-column {
-  flex: 2.5 1 0;
+  flex: 2.35 1 0;
   min-width: 0;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
 }
 
 .side-column[hidden] {
@@ -109,11 +108,11 @@
 }
 
 .smart-region {
-  flex: 2 1 0;
+  flex: 0.72 1 0;
 }
 
 .usb-region {
-  flex: 1 1 0;
+  flex: 1.55 1 0;
 }
 
 .card-header {
@@ -122,7 +121,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  margin-bottom: 16px;
+  margin-bottom: 14px;
 }
 
 .card-header h2 {
@@ -132,69 +131,98 @@
   font-weight: 900;
 }
 
-.card-placeholder {
+.smart-status-list {
   flex: 1;
   min-height: 0;
   display: grid;
-  place-items: center;
-  color: #94a3b8;
-  font-size: clamp(18px, 2vw, 28px);
+  gap: 8px;
+  align-content: start;
+}
+
+.smart-status-list p {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid #e2e8f0;
+  border-radius: 13px;
+  background: #f8fafc;
+  display: grid;
+  gap: 3px;
+}
+
+.smart-status-list strong {
+  color: #1e3a8a;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.08em;
+}
+
+.smart-status-list span {
+  color: #94a3b8;
+  font-size: 12px;
+  font-weight: 700;
 }
 
 .icon-grid {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
   align-content: start;
-  gap: 16px;
+  gap: 14px;
   overflow: auto;
+  padding-right: 4px;
 }
 
-.module-tile {
-  min-height: 126px;
+.desktop-loading,
+.desktop-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #94a3b8;
+  font-weight: 700;
+}
+
+.desktop-tile {
+  min-height: 104px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 13px;
-  padding: 18px;
-  border: 1px solid #dbeafe;
-  border-radius: 22px;
-  background: linear-gradient(160deg, #f8fbff, #eef5ff);
+  gap: 10px;
+  padding: 14px 10px;
+  border: 1px solid transparent;
+  border-radius: 18px;
+  background: transparent;
   color: #1e3a8a;
   transition:
-    transform 0.12s ease,
-    border-color 0.15s ease,
-    box-shadow 0.15s ease;
+    background 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.14s ease;
 }
 
-.module-tile:hover {
-  border-color: #93c5fd;
-  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.16);
-  transform: translateY(-2px);
+.desktop-tile:hover {
+  border-color: #bfdbfe;
+  background: #eff6ff;
+  transform: translateY(-1px);
 }
 
-.module-tile:active {
-  transform: translateY(0);
+.desktop-tile:focus-visible {
+  outline: 3px solid rgba(37, 99, 235, 0.28);
+  outline-offset: 2px;
 }
 
-.tile-icon {
-  width: 54px;
-  height: 54px;
+.desktop-icon {
+  width: 48px;
+  height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 18px;
-  background: var(--primary);
-  color: #ffffff;
-  box-shadow: 0 12px 22px rgba(37, 99, 235, 0.24);
+  border-radius: 15px;
+  background: linear-gradient(160deg, #dbeafe, #bfdbfe);
+  color: #1d4ed8;
+  box-shadow: 0 10px 20px rgba(37, 99, 235, 0.14);
 }
 
-.tile-icon svg {
-  width: 27px;
-  height: 27px;
+.desktop-icon svg {
+  width: 25px;
+  height: 25px;
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
@@ -202,99 +230,438 @@
   stroke-linejoin: round;
 }
 
-.tile-label {
-  font-size: 16px;
-  font-weight: 900;
+.desktop-icon:has(.desktop-original-icon) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.desktop-original-icon {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+
+.desktop-name {
+  width: 100%;
+  display: -webkit-box;
+  overflow: hidden;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.35;
+  word-break: break-all;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .usb-content {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  display: flex;
+  flex-direction: column;
 }
 
-.usb-empty,
-.usb-item {
+.usb-empty {
   margin: 0;
   color: #64748b;
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 700;
   line-height: 1.7;
 }
 
-.usb-list {
-  display: grid;
+.usb-manager {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
-.usb-item {
+.usb-drive-bar {
+  flex: none;
+  display: grid;
+  gap: 8px;
+  max-height: 32%;
+  overflow: auto;
+}
+
+.usb-drive-tab {
+  width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 13px 15px;
+  gap: 10px;
+  padding: 9px 10px;
   border: 1px solid #dbeafe;
-  border-radius: 15px;
+  border-radius: 14px;
   background: #f8fbff;
   color: #1e3a8a;
+  text-align: left;
+}
+
+.usb-drive-tab.is-active {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+
+.usb-drive-tab.rule-blocked {
+  border-color: #fecaca;
+  background: #fff7f7;
+}
+
+.usb-drive-tab.rule-allowed {
+  border-color: #bbf7d0;
+  background: #f4fef7;
 }
 
 .usb-drive-letter {
   flex: none;
   display: inline-grid;
   place-items: center;
-  min-width: 48px;
-  height: 38px;
-  padding: 0 10px;
-  border-radius: 11px;
+  min-width: 42px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
   background: var(--primary);
   color: #ffffff;
+  font-size: 13px;
   font-weight: 900;
 }
 
-.home-bottombar {
-  justify-content: flex-end;
+.usb-drive-meta {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
 }
 
-.home-actions {
+.usb-drive-meta strong,
+.usb-drive-meta span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.usb-drive-meta strong {
+  font-size: 13px;
+}
+
+.usb-drive-meta span {
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.usb-browser {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  gap: 14px;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.home-button {
-  min-height: 48px;
+.usb-toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.usb-tool-button {
+  height: 32px;
+  flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0 24px;
+  gap: 5px;
+  padding: 0 10px;
+  border: 1px solid #dbe3ee;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.usb-tool-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.usb-tool-button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.usb-breadcrumb {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.usb-breadcrumb button {
+  max-width: 150px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 0;
+  background: transparent;
+  color: var(--primary);
+  font-weight: 900;
+}
+
+.usb-crumb-separator {
+  color: #94a3b8;
+}
+
+.usb-file-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-right: 3px;
+}
+
+.usb-file-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.usb-file-row.is-drop-target {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.usb-file-icon {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #eff6ff;
+  color: var(--primary);
+}
+
+.usb-file-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.usb-file-main {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.usb-entry-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1e293b;
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.usb-file-meta {
+  color: #94a3b8;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.usb-rename-input {
+  width: 100%;
+  height: 30px;
+  padding: 0 8px;
   border: 1px solid var(--primary);
-  border-radius: 15px;
+  border-radius: 9px;
+  color: #0f172a;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.usb-row-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.usb-row-actions button {
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 9px;
+  background: #f8fafc;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 900;
+}
+
+.usb-row-actions button.danger {
+  color: #b91c1c;
+}
+
+.usb-file-row.is-editing .usb-row-actions {
+  visibility: hidden;
+}
+
+.home-bottombar {
+  align-items: flex-end;
+}
+
+.module-dock,
+.system-dock {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px solid rgba(37, 99, 235, 0.12);
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+  backdrop-filter: blur(12px);
+}
+
+.dock-button {
+  min-width: 82px;
+  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 7px 13px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: #1e3a8a;
+  transition:
+    background 0.14s ease,
+    transform 0.14s ease;
+}
+
+.dock-button:hover:not(:disabled) {
+  background: #eaf2ff;
+  transform: translateY(-1px);
+}
+
+.dock-button:disabled {
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.dock-icon {
+  width: 27px;
+  height: 27px;
+  display: grid;
+  place-items: center;
+}
+
+.dock-icon svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dock-label {
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.dock-button.danger {
+  color: #b91c1c;
+}
+
+.dock-button.danger:hover {
+  background: #fef2f2;
+}
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(15, 23, 42, 0.38);
+}
+
+.modal-backdrop[hidden] {
+  display: none;
+}
+
+.usb-modal {
+  width: min(460px, 100%);
+  padding: 24px;
+  border: 1px solid #dbeafe;
+  border-radius: 24px;
+  background: #ffffff;
+  box-shadow: 0 28px 80px rgba(15, 23, 42, 0.28);
+}
+
+.usb-modal h3 {
+  margin: 0 0 12px;
+  color: #0f172a;
+  font-size: 21px;
+  font-weight: 900;
+}
+
+.usb-modal p {
+  margin: 0;
+  color: #475569;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.usb-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.usb-modal-actions button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #334155;
+  font-weight: 900;
+}
+
+.usb-modal-actions .primary {
+  border-color: var(--primary);
   background: var(--primary);
   color: #ffffff;
-  font-size: 16px;
-  font-weight: 900;
-  letter-spacing: 0.03em;
-  box-shadow: 0 12px 24px rgba(37, 99, 235, 0.18);
 }
 
-.home-button:hover {
-  border-color: var(--primary-dark);
-  background: var(--primary-dark);
-}
-
-.home-button.danger {
+.usb-modal-actions .danger {
   border-color: var(--danger);
   background: var(--danger);
-  box-shadow: 0 12px 24px rgba(220, 38, 38, 0.16);
-}
-
-.home-button.danger:hover {
-  border-color: var(--danger-dark);
-  background: var(--danger-dark);
+  color: #ffffff;
 }
 
 @media (max-width: 900px) {
   .home-page {
-    padding: 18px;
+    padding: 16px;
   }
 
   .home-topbar {
@@ -317,5 +684,15 @@
   .smart-region,
   .usb-region {
     flex: 1 1 0;
+  }
+
+  .home-bottombar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .module-dock,
+  .system-dock {
+    justify-content: space-around;
   }
 }
