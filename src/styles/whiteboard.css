@@ -432,7 +432,9 @@ input[type="range"]:focus-visible,
 
 /* 汉堡菜单 */
 .menu-popover {
-  min-width: 184px;
+  width: max-content;
+  min-width: 218px;
+  max-width: 280px;
   padding: 7px;
 }
 
@@ -449,6 +451,10 @@ input[type="range"]:focus-visible,
   color: #1f2937;
   cursor: pointer;
   text-align: left;
+}
+
+.menu-item > span {
+  white-space: nowrap;
 }
 
 .menu-item:hover {
@@ -595,15 +601,15 @@ input[type="range"]:focus-visible,
   background: #f8fafc;
 }
 
-/* 缩略图固定在画布右侧底部，单列页面从下向上排列。 */
+/* 缩略图固定在画布右侧底部，单列页面从上向下排列。 */
 .thumbnail-panel {
   position: fixed;
   top: auto;
   right: 20px;
-  bottom: 74px;
+  bottom: 92px;
   left: auto;
   width: 220px;
-  max-height: calc(100vh - 110px);
+  max-height: calc(100vh - 132px);
   display: flex;
   flex-direction: column;
   padding: 12px;
@@ -624,7 +630,7 @@ input[type="range"]:focus-visible,
 
 .thumbnail-grid {
   display: flex;
-  flex-direction: column-reverse;
+  flex-direction: column;
   gap: 12px;
   overflow-y: auto;
   padding: 2px 4px 2px 0;
@@ -739,9 +745,9 @@ input[type="range"]:focus-visible,
 
   .thumbnail-panel {
     right: 12px;
-    bottom: 70px;
+    bottom: 78px;
     width: min(220px, 72vw);
-    max-height: calc(100vh - 150px);
+    max-height: calc(100vh - 138px);
   }
 }
 

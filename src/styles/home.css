@@ -161,6 +161,16 @@
   font-weight: 700;
 }
 
+.smart-placeholder {
+  display: block !important;
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+  color: #94a3b8;
+  font-size: 15px;
+  font-weight: 900;
+}
+
 .icon-grid {
   flex: 1;
   min-height: 0;

@@ -155,11 +155,54 @@
   gap: 16px;
 }
 
+.panel-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
 .save-state {
   min-height: 20px;
   color: #16a34a;
   font-size: 13px;
   font-weight: 800;
+}
+
+.reset-button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid #fecaca;
+  border-radius: 11px;
+  background: #ffffff;
+  color: #b91c1c;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.reset-button:hover:not(:disabled) {
+  background: #fef2f2;
+  border-color: #fca5a5;
+}
+
+.reset-button:disabled {
+  border-color: #e2e8f0;
+  background: #f1f5f9;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.placeholder-card {
+  margin: 18px 0 0;
+  padding: 34px 20px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 18px;
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
 }
 
 .settings-form {
@@ -349,43 +392,8 @@
   outline-offset: 2px;
 }
 
-/* 关于页子分类和信息卡片。 */
-.about-subtabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin: 20px 0 18px;
-}
-
-.about-tab {
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid #dbe3ee;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #475569;
-  font-size: 13px;
-  font-weight: 900;
-}
-
-.about-tab:hover {
-  border-color: #93c5fd;
-  background: #eff6ff;
-  color: #1d4ed8;
-}
-
-.about-tab.is-active {
-  border-color: var(--primary);
-  background: var(--primary);
-  color: #ffffff;
-}
-
-.about-content[hidden] {
-  display: none !important;
-}
-
-.about-card,
-.about-text-card {
+/* 关于页信息卡片。 */
+.about-card {
   display: flex;
   align-items: center;
   gap: 22px;
@@ -412,8 +420,7 @@
   font-weight: 900;
 }
 
-.about-card p,
-.about-text-card p {
+.about-card p {
   margin: 7px 0;
   color: #334155;
   font-size: 15px;
@@ -470,17 +477,6 @@
   height: 17px;
   fill: #111827;
   stroke: none;
-}
-
-.about-text-card {
-  display: block;
-}
-
-.about-text-card h3 {
-  margin: 0 0 10px;
-  color: #0f172a;
-  font-size: 19px;
-  font-weight: 900;
 }
 
 .usb-settings {

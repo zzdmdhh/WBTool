@@ -72,19 +72,40 @@
           <article class="card release-card">
             <div class="release-head">
               <h2 class="release-version">Alpha 0.2.0</h2>
-              <span class="release-tag current">本地开发中</span>
+              <span class="release-date">2026-12-24</span>
             </div>
 
             <div class="change-group">
-              <h3>新增与调整</h3>
+              <h3>修复</h3>
               <ul>
-                <li>课程表调整为无边框、固定吸附屏幕顶端的居中横条窗口。</li>
-                <li>主界面改为自适应卡片布局，支持桌面图标、智慧信息和 U 盘提示区域独立显隐。</li>
-                <li>新增主界面设置：桌面图标显示、智慧信息通知显示、U 盘识别检测，默认全部开启。</li>
-                <li>接入 Windows 可移动磁盘检测，在 U 盘提示区域展示盘符和卷标。</li>
-                <li>设置导航调整为通用设置、主界面设置、白板设置、课程表设置和批注模块设置。</li>
-                <li>批注模块设置与关于页面保留“正在开发中”占位。</li>
-                <li>原“设置”“关于”入口合并为“设置与关于”，主界面补充“退出程序”按钮。</li>
+                <li>修复部分已知 bug。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>新增</h3>
+              <ul>
+                <li>白板模块新增撤销重做、PDF 导出、<code>.wbwb</code> 工程导入导出，提升页数上限与图片导出清晰度，并新增标语、时间样式自定义设置。</li>
+                <li>新增课程表原型模块。</li>
+                <li>重构主界面布局，替换原有临时主界面，支持桌面图标展示、智慧信息和 U 盘文件智能读取功能。</li>
+                <li>设置新增恢复默认设置功能，各设置栏目可独立重置。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>调整</h3>
+              <ul>
+                <li>调整部分界面文字、图标、按钮等展示，优化操作逻辑与视觉表现。</li>
+                <li>整理并优化代码结构，提升运行效率。</li>
+              </ul>
+            </div>
+
+            <div class="change-group">
+              <h3>备注</h3>
+              <ul>
+                <li>Alpha 0.1.2 Snapshot 为临时迭代提交，该快照变更已合并至本版本。</li>
+                <li>程序配置文件统一存放于 <code>%APPDATA%\wbtool\</code>。</li>
+                <li>课程表模块目前仍为原型，不保证所有功能可用；本次版本更新较大，部分内容的可用性和稳定性仍在持续完善。</li>
               </ul>
             </div>
           </article>

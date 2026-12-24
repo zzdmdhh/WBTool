@@ -23,26 +23,59 @@
 
 ## 简介
 
-WBTool 是面向教室智慧大屏的辅助教学管理工具。
-项目基于 Tauri 2 + 原生 HTML / CSS / JavaScript 开发，当前版本为 Alpha 0.2.0，包含自适应主界面、白板模块、课程表吸附横条以及设置与关于窗口，后续将持续迭代更多功能。
+WBTool 是一款面向教室智慧大屏的离线辅助教学与管理工具，基于 Tauri 2、Rust 和原生 HTML / CSS / JavaScript 开发，不使用前端框架、CDN、在线字体或在线图标。
+
+当前 Alpha 0.2.0 已形成主界面调度、白板、课程表原型、设置、桌面图标和 U 盘文件管理等本地能力。课程表编辑、天气数据、批注模块和智慧信息等功能仍在开发中，部分页面以原型或占位形式提供。
 
 ## 功能概览
 
 ### 主界面
 
-主界面是程序的调度中心，提供白板、课程表、设置与关于入口以及退出程序能力。界面采用卡片自适应布局，可分别控制桌面图标、智慧信息和 U 盘提示区域的显示状态；智慧信息区域当前为开发中占位，U 盘提示区域通过系统接口检测可移动磁盘。
+主界面是程序的调度中心，采用自适应卡片布局；底部提供白板、课程表、批注模块占位、设置与关于、退出程序入口。
+
+- 桌面图标区域合并展示当前用户桌面、公共桌面中的真实文件，以及系统桌面实际启用的虚拟图标；不固定枚举全部 Shell 项目。
+- 智慧信息区域当前显示“正在开发中”。
+- U 盘区域支持可移动磁盘检测、端口识别、接入提醒，以及 U 盘文件浏览、打开、新建、重命名、永久删除和拖拽移动。
+- 桌面图标、智慧信息和 U 盘检测区域可在主界面设置中独立显示或隐藏。
 
 ### 白板模块
 
-白板模块支持自由绘制、按单条笔画撤销与重做、多页管理、标语与时间展示、图片和矢量 PDF 导出，以及 `.wbwb` 工程文件导入导出。
+白板模块支持鼠标和触控笔自由绘制，主要能力包括：
+
+- 画笔、橡皮擦、颜色和粗细调节，以及滑动清屏。
+- 按单条笔画执行撤销和重做，每页维护独立的重做栈。
+- 多页管理、页码跳转和页面缩略图导航，页数上限为 128 页。
+- 自定义标语、本机日期和实时时间，并可调节字号与颜色。
+- 导出当前页或批量页面图片、当前页矢量 PDF。
+- 导入和导出 `.wbwb` 工程文件，完整保存页序、笔画顺序、颜色、粗细和坐标。
 
 ### 课程表模块
 
-课程表当前以无边框顶部吸附横条作为原型窗口，课程数据通过本地 JSON 文件保存。
+课程表当前为顶部吸附式原型窗口，从左到右展示日期时间、当天课程简称和天气预留区域。
+
+- 课程数据保存在本地 `schedule.json`。
+- 当前课程或午休时段会展开详情条，显示课程状态、上下课时间和剩余时间。
+- 点击课程简称可查看对应课程信息。
+- 天气能力已预留本地接口，具体数据 API 将在后续接入。
+- 当前版本暂未提供课程可视化编辑界面。
 
 ### 设置与关于模块
 
-设置窗口按通用设置、主界面设置、白板设置、课程表设置和批注模块设置组织。主界面设置可控制桌面图标、智慧信息通知和 U 盘识别检测；批注模块与关于页面当前仅保留“正在开发中”占位。
+设置窗口包含通用设置、主界面设置、白板设置、课程表设置和批注模块设置。
+
+- 主界面设置可控制桌面图标、智慧信息和 U 盘检测，并维护 USB 端口名称与使用规则。
+- 白板设置可配置标语、时间的开关、内容、字号和颜色。
+- 主界面和白板设置支持按栏目恢复默认值；暂无配置项的栏目禁用重置按钮。
+- 通用设置、课程表设置和批注模块设置当前显示“正在开发中”。
+- 原拆分的关于页面已合并为单一“关于 WBTool”页面。
+
+## 当前版本限制
+
+- 当前版本为 Alpha 测试版本，部分功能和交互仍可能调整。
+- 课程表、批注模块、智慧信息和天气服务尚未完成，不保证所有入口均有完整业务逻辑。
+- USB 端口禁止规则目前用于接入提醒，不会从系统层面禁用 U 盘。
+- 桌面图标枚举、U 盘管理和安装器主要面向 Windows x64 环境。
+- 程序优先保证离线可用，仅后续自动更新等明确需要联网的模块会访问网络。
 
 ## 目录结构
 
@@ -50,84 +83,117 @@ WBTool 是面向教室智慧大屏的辅助教学管理工具。
 WBTool/
 ├─ .github/
 │  └─ workflows/
-│     ├─ build_windows_release.yml     # Windows x64 NSIS 安装包与便携版发布工作流
-│     └─ deploy_github_pages.yml      # GitHub Pages 文档站部署工作流
+│     ├─ build-windows-release.yml     # 手动触发的 Windows x64 NSIS 发布工作流
+│     └─ deploy-github-pages.yml      # 手动触发的 GitHub Pages 部署工作流
 ├─ docs/                               # GitHub Pages 静态文档站
 │  ├─ assets/
-│  │  └─ logo.ico                      # 文档站图标
-│  ├─ CNAME                            # GitHub Pages 自定义域名配置
-│  └─ index.html                       # 文档站首页
-├─ src/                                # 前端源码目录
+│  │  ├─ css/style.css                 # 文档站样式和深浅色主题
+│  │  ├─ js/theme.js                   # 主题初始化与切换
+│  │  ├─ logo.ico                      # 带 WBTool 文字的站点图标
+│  │  └─ logo_no_text.ico              # 无文字版图形图标
+│  ├─ changelog.html                   # 官网更新日志页
+│  ├─ CNAME                            # GitHub Pages 自定义域名
+│  ├─ docs.html                        # 官网说明文档页
+│  └─ index.html                       # 官网首页
+├─ src/                                # 桌面端前端源码
 │  ├─ icons/                           # 应用图标资源
 │  │  ├─ logo.ico                      # 带 WBTool 文字的主图标
 │  │  └─ logo_no_text.ico              # 无文字版图形图标
 │  ├─ js/                              # 原生 JavaScript 模块
 │  │  ├─ common/                       # 多窗口共享能力
-│  │  │  ├─ exit.js                    # 窗口关闭与程序退出导出
-│  │  │  ├─ page-ready.js              # 首帧渲染完成后的窗口显示控制
-│  │  │  ├─ popover.js                 # 悬浮面板互斥、外部点击和 Esc 关闭
-│  │  │  ├─ settings-store.js          # 设置归一化、缓存、持久化和变更订阅
-│  │  │  └─ tauri-api.js               # Tauri IPC、窗口和事件接口封装
-│  │  ├─ home/
-│  │  │  └─ home-page.js               # 主界面入口、自适应区域和 U 盘检测
-│  │  ├─ schedule/
-│  │  │  ├─ schedule-page.js           # 课程表横条窗口入口
-│  │  │  └─ schedule-store.js          # 课程表 JSON 数据读写
+│  │  │  ├─ exit.js                    # 窗口关闭与程序退出
+│  │  │  ├─ html.js                    # HTML 转义工具
+│  │  │  ├─ page-ready.js              # 首帧渲染后的窗口显示控制
+│  │  │  ├─ popover.js                 # 浮层互斥、外部点击和 Esc 关闭
+│  │  │  ├─ settings-store.js          # 设置归一化、缓存、持久化和订阅
+│  │  │  └─ tauri-api.js               # Tauri IPC、事件和窗口接口封装
+│  │  ├─ home/                         # 主界面模块
+│  │  │  ├─ home-page.js               # 桌面图标、U盘状态和模块入口
+│  │  │  └─ usb-file-manager.js        # U 盘浏览与文件操作界面
+│  │  ├─ schedule/                     # 课程表模块
+│  │  │  ├─ schedule-page.js           # 日期、课程条和详情交互
+│  │  │  ├─ schedule-store.js          # 课程表 JSON 数据读写
+│  │  │  └─ weather-service.js         # 天气数据接口预留
 │  │  ├─ settings/
-│  │  │  └─ settings-page.js           # 设置导航、主界面开关和白板表单保存
-│  │  └─ whiteboard/
+│  │  │  └─ settings-page.js           # 设置导航、表单、USB 规则和分页重置
+│  │  └─ whiteboard/                   # 白板模块
 │  │     ├─ clock.js                   # 本机日期和实时时钟
-│  │     ├─ exporter.js                # 高清图片与多页图片导出
+│  │     ├─ exporter.js                # 高清图片和批量图片导出
 │  │     ├─ pdf-exporter.js            # 矢量 PDF 绘制指令导出
-│  │     ├─ project-file.js            # .wbwb 工程文件解析、序列化和导入替换
+│  │     ├─ project-file.js            # .wbwb 工程解析、序列化和导入替换
 │  │     ├─ slogan.js                  # 标语展示和显隐控制
-│  │     ├─ thumbnails.js              # 页面缩略图网格渲染
+│  │     ├─ thumbnails.js              # 页面缩略图导航
 │  │     ├─ toolbar.js                 # 工具栏、菜单、翻页和导出交互
 │  │     ├─ whiteboard-page.js         # 白板窗口入口和模块组装
-│  │     └─ whiteboard.js              # 笔画数据、撤销重做、橡皮擦、分页和画布合成核心
+│  │     └─ whiteboard.js              # 笔画、撤销重做、橡皮擦、分页和画布合成
 │  ├─ styles/                          # 各窗口样式
-│  │  ├─ base.css                      # 共享变量、重置样式和基础元素规则
-│  │  ├─ home.css                      # 自适应卡片主界面样式
-│  │  ├─ schedule.css                  # 课程表顶部吸附横条样式
+│  │  ├─ base.css                      # 共享变量、重置样式和基础元素
+│  │  ├─ home.css                      # 主界面样式
+│  │  ├─ schedule.css                  # 课程表顶部条和详情条样式
 │  │  ├─ settings.css                  # 设置与关于窗口样式
 │  │  └─ whiteboard.css                # 白板画布、控件、面板和菜单样式
 │  ├─ vendor/
-│  │  └─ jspdf.umd.min.js              # 本地 jsPDF 依赖，不使用 CDN
+│  │  └─ jspdf.umd.min.js              # 本地 jsPDF，不使用 CDN
 │  ├─ index.html                       # 主界面页面
-│  ├─ schedule.html                    # 课程表吸附横条页面
-│  ├─ settings.html                    # 设置与关于窗口页面
+│  ├─ schedule.html                    # 课程表页面
+│  ├─ settings.html                    # 设置与关于页面
 │  └─ whiteboard.html                  # 白板窗口页面
-├─ src-tauri/                          # Tauri / Rust 桌面端目录
+├─ src-tauri/                          # Tauri / Rust 桌面端
 │  ├─ capabilities/
-│  │  └─ default.json                  # Tauri 窗口权限配置
+│  │  └─ default.json                  # Tauri 权限配置
+│  ├─ installer/
+│  │  └─ installer-hooks.nsh           # NSIS 中文完成页和安装后动作
 │  ├─ src/
-│  │  ├─ lib.rs                        # 多窗口、系统接口、IPC 命令、配置和文件导出
-│  │  └─ main.rs                       # Windows 可执行程序入口
-│  ├─ windows/                         # Windows 安装包附加许可和说明文件
-│  ├─ .gitignore                       # Rust/Tauri 构建产物忽略规则
+│  │  ├─ app_actions.rs                # 外部链接和原生确认弹窗
+│  │  ├─ app_settings.rs               # settings.json 结构与读写
+│  │  ├─ desktop.rs                    # 桌面图标枚举、过滤和图标提取
+│  │  ├─ desktop_commands.rs           # 桌面相关 Tauri 命令
+│  │  ├─ export_files.rs               # 保存对话框、图片/PDF/工程文件写入
+│  │  ├─ external_apps.rs              # 外部程序和桌面项目打开逻辑
+│  │  ├─ lib.rs                        # Tauri 入口、插件、命令和窗口事件
+│  │  ├─ main.rs                       # Windows 可执行程序入口
+│  │  ├─ removable_drives.rs           # 可移动磁盘检测
+│  │  ├─ schedule_data.rs              # schedule.json 结构与读写
+│  │  ├─ storage.rs                    # 本机应用数据目录定位
+│  │  ├─ usb_file_commands.rs          # U 盘文件管理 Tauri 命令
+│  │  ├─ usb_files.rs                  # U 盘文件和目录操作
+│  │  ├─ usb_ports.rs                  # USB 端口登记和规则配置
+│  │  └─ window_manager.rs             # 主窗口、子窗口和课程表尺寸控制
+│  ├─ .gitignore                       # Rust/Tauri 生成文件忽略规则
 │  ├─ build.rs                         # Tauri 构建脚本
-│  ├─ Cargo.lock                       # Rust 依赖版本锁定文件
-│  ├─ Cargo.toml                       # Rust 包、依赖和构建配置
-│  └─ tauri.conf.json                  # 窗口、前端资源、图标和打包配置
+│  ├─ Cargo.lock                       # Rust 依赖版本锁定
+│  ├─ Cargo.toml                       # Rust 包、依赖和发布配置
+│  └─ tauri.conf.json                  # 窗口、前端资源、NSIS 和打包配置
 ├─ .gitignore                          # Node、Rust、IDE 和系统文件忽略规则
-├─ CHANGELOG.md                        # 中英文版本更新日志
+├─ CHANGELOG.md                        # 中英文更新日志
 ├─ LICENSE                             # GPL-3.0 开源许可证
-├─ package-lock.json                   # npm 依赖版本锁定文件
-├─ package.json                        # npm 脚本和前端开发依赖
+├─ package-lock.json                   # npm 依赖版本锁定
+├─ package.json                        # npm 脚本和前端依赖
 ├─ README.md                           # 中文项目说明
 └─ README_EN.md                        # 英文项目说明
 ```
 
+`node_modules/`、`src-tauri/target/` 和 `src-tauri/gen/schemas/` 属于依赖、编译或自动生成内容，未列入源码目录树。
+
 ## 配置文件位置
 
-此项目的本地 JSON 数据保存在如下目录中：
+程序配置和本地数据统一保存在当前 Windows 用户的：
+
+```text
+%APPDATA%\wbtool\
+```
+
+主要文件包括：
 
 ```text
 %APPDATA%\wbtool\settings.json
 %APPDATA%\wbtool\schedule.json
 ```
 
-其中 `settings.json` 保存主界面、白板等模块设置，`schedule.json` 保存课程表数据。
+- `settings.json`：主界面开关、白板标语与时间样式、USB 端口和规则等设置。
+- `schedule.json`：课程表课程、作息段和星期安排等数据。
+
+旧版本若存在 `%APPDATA%\com.wbtool.app\settings.json`，读取设置时会尝试迁移到新目录。
 
 ## 许可证
 

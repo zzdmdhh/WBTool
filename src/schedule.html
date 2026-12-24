@@ -8,14 +8,51 @@
     <link rel="stylesheet" href="./styles/schedule.css" />
   </head>
   <body>
-    <main class="schedule-top-bar">
-      <span class="schedule-title">课程表</span>
-      <button id="closeScheduleBtn" class="schedule-close" type="button" aria-label="关闭课程表" title="关闭课程表">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M18 6 6 18M6 6l12 12"></path>
-        </svg>
-      </button>
-    </main>
+    <div class="schedule-shell">
+      <main class="schedule-top-bar">
+        <section class="datetime-block" aria-label="当前日期和时间">
+          <time id="currentTime" class="current-time">--:--</time>
+          <span id="currentDate" class="current-date">----年--月--日</span>
+        </section>
+
+        <div class="bar-divider"></div>
+
+        <section id="courseStrip" class="course-strip" aria-label="当天课程">
+          <span class="course-empty">正在读取课程……</span>
+        </section>
+
+        <div class="bar-divider"></div>
+
+        <section id="weatherBlock" class="weather-block" title="天气接口待接入">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M17.5 18a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 10.2 3.8 3.8 0 0 0 7 17.7"></path>
+            <path d="M8 18h9"></path>
+          </svg>
+          <span id="weatherText">天气待接入</span>
+        </section>
+
+        <button id="closeScheduleBtn" class="schedule-close" type="button" aria-label="关闭课程表" title="关闭课程表">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </main>
+
+      <section id="courseDetail" class="course-detail" hidden>
+        <div class="detail-main">
+          <strong id="detailName">课程名称</strong>
+          <span id="detailStatus" class="detail-status"></span>
+        </div>
+        <div class="detail-side">
+          <span id="detailTime" class="detail-time"></span>
+          <button id="detailCloseBtn" class="detail-close" type="button" aria-label="收起课程详情">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+      </section>
+    </div>
 
     <script type="module" src="./js/schedule/schedule-page.js"></script>
   </body>

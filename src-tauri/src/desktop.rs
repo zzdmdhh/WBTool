@@ -10,7 +10,7 @@ use windows_sys::Win32::Graphics::Gdi::{
     ReleaseDC,
 };
 use windows_sys::Win32::System::Registry::{
-    HKEY_CURRENT_USER, KEY_READ, REG_DWORD, RegOpenKeyExW, RegQueryValueExW,
+    HKEY_CURRENT_USER, KEY_READ, REG_DWORD, RegCloseKey, RegOpenKeyExW, RegQueryValueExW,
 };
 use windows_sys::Win32::UI::Shell::{
     FOLDERID_Desktop, FOLDERID_PublicDesktop, SHCONTF_FOLDERS, SHCONTF_INCLUDEHIDDEN,
@@ -184,7 +184,9 @@ fn extract_guid(value: &str) -> Option<String> {
     Some(value[start..end].to_string())
 }
 
-fn hidden_by_desktop_policy(clsid: &str) -> bool {
+const RECYCLE_BIN_CLSID: &str = "{645FF040-5081-101B-9F08-00AA002F954E}";
+
+fn desktop_icon_hide_value(clsid: &str) -> Option<u32> {
     const SUB_KEYS: [&str; 2] = [
         "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\NewStartPanel",
         "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\HideDesktopIcons\\ClassicStartMenu",
@@ -224,15 +226,50 @@ fn hidden_by_desktop_policy(clsid: &str) -> bool {
         };
 
         unsafe {
-            windows_sys::Win32::System::Registry::RegCloseKey(key);
+            let _ = RegCloseKey(key);
         }
 
-        if query_result == 0 && data_type == REG_DWORD && data == 1 {
-            return true;
+        if query_result == 0 && data_type == REG_DWORD {
+            return Some(data);
         }
     }
 
-    false
+    None
+}
+
+fn user_namespace_icon_exists(clsid: &str) -> bool {
+    let sub_key = format!(
+        "Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Desktop\\NameSpace\\{clsid}"
+    );
+    let sub_key_wide = to_wide(&sub_key);
+    let mut key = std::ptr::null_mut();
+
+    let result = unsafe {
+        RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            sub_key_wide.as_ptr(),
+            0,
+            KEY_READ,
+            &mut key,
+        )
+    };
+
+    if result == 0 && !key.is_null() {
+        unsafe {
+            let _ = RegCloseKey(key);
+        }
+        true
+    } else {
+        false
+    }
+}
+
+fn is_virtual_desktop_icon_visible(clsid: &str) -> bool {
+    match desktop_icon_hide_value(clsid) {
+        Some(1) => false,
+        Some(0) => true,
+        _ => clsid.eq_ignore_ascii_case(RECYCLE_BIN_CLSID) || user_namespace_icon_exists(clsid),
+    }
 }
 
 fn base64_encode(bytes: &[u8]) -> String {
@@ -483,11 +520,11 @@ fn virtual_shell_items() -> Vec<DesktopItem> {
                 let parsing = display_name(desktop, pidl, SHGDN_FORPARSING);
 
                 if parsing.starts_with("::") && !name.is_empty() {
-                    let hidden = extract_guid(&parsing)
-                        .map(|clsid| hidden_by_desktop_policy(&clsid))
+                    let visible = extract_guid(&parsing)
+                        .map(|clsid| is_virtual_desktop_icon_visible(&clsid))
                         .unwrap_or(false);
 
-                    if !hidden {
+                    if visible {
                         let icon = shell_icon_for_parsing(&parsing);
                         items.push(DesktopItem {
                             id: format!("shell:{parsing}"),

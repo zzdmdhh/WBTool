@@ -1,7 +1,8 @@
-// 设置窗口：标签切换、主界面开关、白板表单保存和设置导航事件。
+// 设置窗口：标签切换、分页重置、主界面开关、USB 规则和白板表单保存。
 import { notifyPageReady } from "../common/page-ready.js";
 import { invoke, listenTauriEvent } from "../common/tauri-api.js";
 import {
+  DEFAULT_SETTINGS,
   defaultUsbPortName,
   loadSettings,
   saveSettings,
@@ -10,9 +11,8 @@ import { escapeHtml } from "../common/html.js";
 
 const tabs = document.querySelectorAll(".settings-tab");
 const panels = document.querySelectorAll(".settings-panel");
-const aboutTabs = document.querySelectorAll(".about-tab");
-const aboutPanels = document.querySelectorAll(".about-content");
 const githubButton = document.querySelector("#githubLinkBtn");
+const resetButtons = document.querySelectorAll("[data-reset-panel]");
 
 const homeSaveState = document.querySelector("#homeSaveState");
 const desktopIconsEnabled = document.querySelector("#desktopIconsEnabled");
@@ -35,6 +35,24 @@ const clockFontSizeValue = document.querySelector("#clockFontSizeValue");
 const clockColorInput = document.querySelector("#clockColor");
 const whiteboardSaveState = document.querySelector("#saveState");
 const DEFAULT_PANEL = "panel-general";
+
+const RESET_FIELDS = {
+  home: [
+    "desktopIconsEnabled",
+    "smartInfoEnabled",
+    "usbDetectionEnabled",
+    "usbPorts",
+  ],
+  whiteboard: [
+    "sloganEnabled",
+    "sloganText",
+    "sloganFontSize",
+    "sloganColor",
+    "clockEnabled",
+    "clockFontSize",
+    "clockColor",
+  ],
+};
 
 let whiteboardSaveTimer = null;
 let homeSaveTimer = null;
@@ -182,32 +200,14 @@ function activateTab(targetId) {
   });
 }
 
-function activateAboutSection(sectionId = "about-wb") {
-  const validId = document.getElementById(sectionId) ? sectionId : "about-wb";
-
-  aboutTabs.forEach((tab) => {
-    tab.classList.toggle("is-active", tab.dataset.aboutTarget === validId);
-  });
-
-  aboutPanels.forEach((panel) => {
-    const active = panel.id === validId;
-    panel.classList.toggle("is-active", active);
-    panel.hidden = !active;
-  });
-}
-
 function navigate(target) {
   if (!target) return;
 
-  const [tabName, section] = String(target).split(":");
+  const tabName = String(target).split(":")[0];
   const tabId = `panel-${tabName}`;
 
   if (document.getElementById(tabId)) {
     activateTab(tabId);
-  }
-
-  if (tabName === "about") {
-    activateAboutSection(section ? `about-${section}` : "about-wb");
   }
 }
 
@@ -312,12 +312,51 @@ function scheduleWhiteboardSave() {
   }, 300);
 }
 
+function resetPatch(panelName) {
+  const fields = RESET_FIELDS[panelName];
+  if (!fields) return null;
+
+  return Object.fromEntries(
+    fields.map((field) => [field, DEFAULT_SETTINGS[field]])
+  );
+}
+
+async function resetPanel(panelName, button) {
+  const patch = resetPatch(panelName);
+  if (!patch) return;
+
+  const panelLabel = panelName === "home" ? "主界面" : "白板";
+  const confirmed = window.confirm(`确定将${panelLabel}设置恢复为默认值吗？`);
+  if (!confirmed) return;
+
+  button.disabled = true;
+  try {
+    const saved = await saveSettings(patch);
+    fillForm(saved);
+
+    if (panelName === "home") {
+      window.clearTimeout(homeStateTimer);
+      homeStateTimer = showSaveState(homeSaveState, "已恢复默认设置");
+    } else {
+      window.clearTimeout(whiteboardStateTimer);
+      whiteboardStateTimer = showSaveState(whiteboardSaveState, "已恢复默认设置");
+    }
+  } catch (error) {
+    console.error(`重置${panelLabel}设置失败`, error);
+    window.alert("重置失败，请稍后重试。");
+  } finally {
+    button.disabled = false;
+  }
+}
+
 tabs.forEach((tab) => {
   tab.addEventListener("click", () => activateTab(tab.dataset.target));
 });
 
-aboutTabs.forEach((tab) => {
-  tab.addEventListener("click", () => activateAboutSection(tab.dataset.aboutTarget));
+resetButtons.forEach((button) => {
+  button.addEventListener("click", () => {
+    void resetPanel(button.dataset.resetPanel, button);
+  });
 });
 
 githubButton?.addEventListener("click", () => {

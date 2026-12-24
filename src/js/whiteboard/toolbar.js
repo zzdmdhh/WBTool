@@ -243,6 +243,7 @@ export function initToolbar(board) {
 
     if (shouldOpen) {
       renderThumbnails(thumbnailGrid, board, jumpToPage);
+      thumbnailGrid.scrollTop = 0;
       setPopoverOpen(thumbnailPanel, true);
     } else {
       setPopoverOpen(thumbnailPanel, false);

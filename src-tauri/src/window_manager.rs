@@ -60,7 +60,7 @@ pub fn close_current_window(window: WebviewWindow) {
 }
 
 #[tauri::command]
-pub fn fit_schedule_window(window: WebviewWindow, width: f64) -> Result<(), String> {
+pub fn fit_schedule_window(window: WebviewWindow, width: f64, height: f64) -> Result<(), String> {
     if window.label() != "schedule" {
         return Ok(());
     }
@@ -71,13 +71,18 @@ pub fn fit_schedule_window(window: WebviewWindow, width: f64) -> Result<(), Stri
         .ok_or_else(|| "未找到可用显示器".to_string())?;
 
     let scale_factor = monitor.scale_factor();
-    let screen_width = monitor.size().width as f64 / scale_factor;
-    let target_width = width.clamp(320.0, (screen_width - 24.0).max(320.0));
-    let x = ((screen_width - target_width) / 2.0).max(0.0);
+    let screen_size = monitor.size().to_logical::<f64>(scale_factor);
+    let target_width = width
+        .ceil()
+        .clamp(720.0, (screen_size.width - 24.0).max(720.0));
+    let target_height = height
+        .ceil()
+        .clamp(64.0, (screen_size.height - 24.0).max(64.0));
+    let x = ((screen_size.width - target_width) / 2.0).max(0.0);
 
     window
-        .set_size(LogicalSize::new(target_width, 64.0))
-        .map_err(|error| format!("无法调整课程表宽度：{error}"))?;
+        .set_size(LogicalSize::new(target_width, target_height))
+        .map_err(|error| format!("无法调整课程表尺寸：{error}"))?;
     window
         .set_position(LogicalPosition::new(x, 0.0))
         .map_err(|error| format!("无法调整课程表位置：{error}"))?;
@@ -143,16 +148,16 @@ fn open_schedule_window(app: &tauri::AppHandle) -> Result<(), String> {
         .primary_monitor()
         .map_err(|error| format!("无法获取主显示器：{error}"))?
         .ok_or_else(|| "未找到可用显示器".to_string())?;
-    let screen_width = monitor.size().width as f64 / monitor.scale_factor();
-    let schedule_width = 720.0_f64.min(screen_width - 24.0).max(320.0);
-    let schedule_x = ((screen_width - schedule_width) / 2.0).max(0.0);
+    let screen_size = monitor.size().to_logical::<f64>(monitor.scale_factor());
+    let schedule_width = 1080.0_f64.min(screen_size.width - 24.0).max(720.0);
+    let schedule_x = ((screen_size.width - schedule_width) / 2.0).max(0.0);
 
     let window =
         WebviewWindowBuilder::new(app, "schedule", WebviewUrl::App("schedule.html".into()))
             .title("WBTool_课程表")
             .inner_size(schedule_width, 64.0)
-            .min_inner_size(320.0, 64.0)
-            .max_inner_size(screen_width, 64.0)
+            .min_inner_size(720.0, 64.0)
+            .max_inner_size(screen_size.width, screen_size.height)
             .position(schedule_x, 0.0)
             .resizable(false)
             .decorations(false)

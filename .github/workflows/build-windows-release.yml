@@ -1,0 +1,141 @@
+name: Release Windows NSIS
+
+# 仅允许在 GitHub Actions 页面手动触发，推送代码不会自动打包发布。
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "版本号，例如 0.2.0"
+        required: true
+        type: string
+      release_notes:
+        description: "Release 更新说明"
+        required: true
+        type: string
+
+# 创建或更新 GitHub Release，并上传 NSIS 安装包。
+permissions:
+  contents: write
+
+# 同一时间只保留一个 Windows 发行构建任务；正在执行的发布不强制取消。
+concurrency:
+  group: release-windows
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    name: 构建 Windows x64 NSIS 安装包
+    runs-on: windows-latest
+
+    env:
+      VERSION_INPUT: ${{ inputs.version }}
+      RELEASE_NOTES_INPUT: ${{ inputs.release_notes }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: 检出仓库代码
+        uses: actions/checkout@v4
+
+      - name: 配置 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: 配置 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: 缓存 Rust 构建产物
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 安装前端依赖
+        run: npm ci
+
+      - name: 同步版本号
+        shell: pwsh
+        run: |
+          $version = $env:VERSION_INPUT.Trim()
+          if (-not $version) {
+            throw "版本号不能为空"
+          }
+
+          "PLAIN_VERSION=$version" >> $env:GITHUB_ENV
+          "TAG_NAME=$version" >> $env:GITHUB_ENV
+          "RELEASE_TITLE=$version" >> $env:GITHUB_ENV
+
+          $packageJsonPath = "package.json"
+          $packageJson = Get-Content -LiteralPath $packageJsonPath -Raw | ConvertFrom-Json
+          $packageJson.version = $version
+          $packageJson | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $packageJsonPath -Encoding utf8
+
+          $tauriConfigPath = "src-tauri/tauri.conf.json"
+          $tauriConfig = Get-Content -LiteralPath $tauriConfigPath -Raw | ConvertFrom-Json
+          $tauriConfig.version = $version
+          $tauriConfig | ConvertTo-Json -Depth 30 | Set-Content -LiteralPath $tauriConfigPath -Encoding utf8
+
+          $cargoTomlPath = "src-tauri/Cargo.toml"
+          $cargoToml = Get-Content -LiteralPath $cargoTomlPath -Raw
+          $cargoToml = [regex]::Replace(
+            $cargoToml,
+            '(?m)^version\s*=\s*"[^"]+"',
+            "version = `"$version`"",
+            1
+          )
+          Set-Content -LiteralPath $cargoTomlPath -Value $cargoToml -Encoding utf8
+
+      - name: 构建 NSIS 安装包
+        shell: pwsh
+        run: |
+          npm run tauri build -- `
+            --target x86_64-pc-windows-msvc `
+            --bundles nsis
+
+      - name: 定位 NSIS 安装包
+        id: locate-installer
+        shell: pwsh
+        run: |
+          $installerPath = Get-ChildItem `
+            -Path "src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis" `
+            -Filter "*-setup.exe" `
+            -File |
+            Sort-Object LastWriteTime -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+
+          if (-not $installerPath) {
+            throw "未找到 NSIS 安装包"
+          }
+
+          "INSTALLER_PATH=$installerPath" >> $env:GITHUB_ENV
+          Write-Host "Installer: $installerPath"
+
+      - name: 生成发布说明文件
+        shell: pwsh
+        run: |
+          $notesPath = Join-Path $env:RUNNER_TEMP "wbtool-release-notes.md"
+          $notes = $env:RELEASE_NOTES_INPUT -replace '\\n', "`n"
+          Set-Content -LiteralPath $notesPath -Value $notes -Encoding utf8
+          "RELEASE_NOTES_PATH=$notesPath" >> $env:GITHUB_ENV
+
+      - name: 创建或更新 GitHub Release
+        shell: pwsh
+        run: |
+          gh release view $env:TAG_NAME 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $env:TAG_NAME `
+              --title $env:RELEASE_TITLE `
+              --notes-file $env:RELEASE_NOTES_PATH
+
+            gh release upload $env:TAG_NAME `
+              $env:INSTALLER_PATH `
+              --clobber
+          } else {
+            gh release create $env:TAG_NAME `
+              $env:INSTALLER_PATH `
+              --title $env:RELEASE_TITLE `
+              --notes-file $env:RELEASE_NOTES_PATH
+          }
